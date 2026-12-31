@@ -95,6 +95,29 @@
       color: #ffffff;
       border-color: var(--navy);
     }
+    .object-details {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #334155;
+      display: none;
+    }
+    .object-details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .object-detail-item strong {
+      color: var(--navy);
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
     .qr-bar {
       margin-top: 12px;
       padding: 10px 14px;
@@ -249,13 +272,15 @@
       </div>
     </div>
 
-    <!-- 2. Objekt-Auswahl (simuliert QR-Code Scan im Apartment) -->
+    <!-- 2. Objekt-Auswahl (dynamisch aus objekte.csv geladen) -->
     <div class="card">
       <div class="section-title" id="ui-obj-title">2. Apartment / Villa wählen (simuliert QR-Code-Scan im Objekt)</div>
       <div class="object-grid" id="object-grid">
-        <button class="pill-btn active" onclick="selectObject('villa-adriana-12', this)">Villa Adriana 12 (Makarska)</button>
-        <button class="pill-btn" onclick="selectObject('apt-marina-04', this)">Apartment Marina 04 (Split)</button>
-        <button class="pill-btn" onclick="selectObject('casa-oliva-08', this)">Casa Oliva 08 (Zadar)</button>
+        <div style="font-size:14px; color:#64748b;">Lade Apartments aus objekte.csv...</div>
+      </div>
+      <div class="object-details" id="object-details">
+        <strong style="color:var(--navy);">📋 Geladene Daten aus objekte.csv:</strong>
+        <div class="object-details-grid" id="object-details-grid"></div>
       </div>
       <div class="qr-bar" id="qr-preview">
         📱 <strong>QR-Code Direktlink für dieses Apartment:</strong> <span id="qr-url"></span>
@@ -272,7 +297,7 @@
         <button class="btn-mic" id="mic-btn" onclick="startVoiceInput()">🎤 <span id="ui-mic-label">Sprechen</span></button>
         <button class="btn-primary" id="ask-btn" onclick="askAssistant()">🔍 <span id="ui-ask-label">Fragen</span></button>
       </div>
-      <div class="status-badge" id="status-text">Bereit – Ebene 1 (objekte.csv) &amp; Ebene 2 (Agentur-Wissen) geladen.</div>
+      <div class="status-badge" id="status-text">Lade Ebene 1 (objekte.csv)...</div>
 
       <div class="answer-box">
         <p class="answer-text" id="answer-text">
@@ -298,7 +323,8 @@
 
   <script>
     let currentLang = "de";
-    let currentObjectId = "villa-adriana-12";
+    let currentObjectId = "";
+    let allObjects = [];
     let lastAnswer = document.getElementById("answer-text").innerText;
     let isRequestRunning = false;
     let activeRequestId = 0;
@@ -370,6 +396,74 @@
       }
     };
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadObjectsFromServer() {
+      const grid = document.getElementById("object-grid");
+      const statusEl = document.getElementById("status-text");
+      try {
+        const res = await fetch("/api/objects");
+        const data = await res.json();
+        allObjects = Array.isArray(data.objects) ? data.objects : [];
+
+        if (allObjects.length === 0) {
+          grid.innerHTML = `<div style="font-size:14px; color:#b91c1c;">Keine Einträge in objekte.csv gefunden. Bitte objekte.csv befüllen.</div>`;
+          statusEl.innerText = "Hinweis: objekte.csv ist leer oder nicht vorhanden.";
+          return;
+        }
+
+        // URL-Parameter ?haus=... prüfen
+        const params = new URLSearchParams(window.location.search);
+        const hausParam = params.get("haus");
+        const found = hausParam && allObjects.find(o => (o.id || "").toLowerCase() === hausParam.toLowerCase());
+        currentObjectId = found ? found.id : allObjects[0].id;
+
+        // Buttons dynamisch erzeugen
+        grid.innerHTML = allObjects.map(obj => {
+          const isActive = obj.id === currentObjectId ? "active" : "";
+          const label = obj.ort ? `${obj.name} (${obj.ort})` : (obj.name || obj.id);
+          return `<button class="pill-btn ${isActive}" data-id="${escapeHtml(obj.id)}" onclick="selectObject('${escapeHtml(obj.id)}', this)">${escapeHtml(label)}</button>`;
+        }).join("");
+
+        renderSelectedObjectDetails();
+        updateQrPreview();
+        statusEl.innerText = `Bereit – ${allObjects.length} Objekt(e) aus objekte.csv & Agentur-Wissen geladen.`;
+      } catch (err) {
+        grid.innerHTML = `<div style="font-size:14px; color:#b91c1c;">Fehler beim Laden der objekte.csv vom Server.</div>`;
+        statusEl.innerText = "Verbindungsfehler beim Laden der Objekte.";
+      }
+    }
+
+    function renderSelectedObjectDetails() {
+      const box = document.getElementById("object-details");
+      const grid = document.getElementById("object-details-grid");
+      const obj = allObjects.find(o => o.id === currentObjectId);
+      if (!obj) {
+        box.style.display = "none";
+        return;
+      }
+
+      const items = Object.entries(obj)
+        .filter(([k, v]) => k.toLowerCase() !== "id" && v && String(v).trim() !== "")
+        .map(([k, v]) => {
+          const label = k.replace(/_/g, " ");
+          return `<div class="object-detail-item"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(v)}</span></div>`;
+        });
+
+      if (items.length > 0) {
+        grid.innerHTML = items.join("");
+        box.style.display = "block";
+      } else {
+        box.style.display = "none";
+      }
+    }
+
     function updateQrPreview() {
       const baseUrl = window.location.origin || "https://ihre-agentur-demo.onrender.com";
       document.getElementById("qr-url").innerText = `${baseUrl}/?haus=${encodeURIComponent(currentObjectId)}`;
@@ -415,6 +509,7 @@
       currentObjectId = objectId;
       document.querySelectorAll(".object-grid .pill-btn").forEach(b => b.classList.remove("active"));
       if (btn) btn.classList.add("active");
+      renderSelectedObjectDetails();
       updateQrPreview();
     }
 
@@ -500,22 +595,8 @@
       recognition.start();
     }
 
-    // URL-Parameter ?haus=... beim Laden auswerten (QR-Code-Funktion)
-    const params = new URLSearchParams(window.location.search);
-    const hausParam = params.get("haus");
-    if (hausParam) {
-      currentObjectId = hausParam;
-      document.querySelectorAll(".object-grid .pill-btn").forEach(btn => {
-        if (btn.getAttribute("onclick").includes(hausParam)) {
-          btn.classList.add("active");
-        } else {
-          btn.classList.remove("active");
-        }
-      });
-    }
-
     renderSuggestions();
-    updateQrPreview();
+    loadObjectsFromServer();
   </script>
 </body>
 </html>

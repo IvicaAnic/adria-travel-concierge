@@ -39,13 +39,38 @@ AGENCY_GENERAL_KNOWLEDGE = """
 """
 
 def load_objects_from_csv() -> List[Dict[str, str]]:
+    """Liest die CSV-Datei dynamisch aus. Erkennt automatisch ';' oder ',' als Trennzeichen."""
     objects: List[Dict[str, str]] = []
-    if os.path.isfile(CSV_FILE):
-        with open(CSV_FILE, "r", encoding="utf-8-sig") as f:
-            reader = csv.DictReader(f, delimiter=";")
-            for row in reader:
-                if row.get("id"):
-                    objects.append({k.strip(): (v or "").strip() for k, v in row.items()})
+    if not os.path.isfile(CSV_FILE):
+        return objects
+
+    with open(CSV_FILE, "r", encoding="utf-8-sig") as f:
+        sample = f.read(4096)
+        f.seek(0)
+        if not sample.strip():
+            return objects
+
+        # Trennzeichen automatisch erkennen (Standard: Semikolon)
+        delimiter = ";"
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=";,\t")
+            delimiter = dialect.delimiter
+        except csv.Error:
+            if sample.count(",") > sample.count(";"):
+                delimiter = ","
+
+        reader = csv.DictReader(f, delimiter=delimiter)
+        for row in reader:
+            if not row:
+                continue
+            cleaned = {k.strip(): (v or "").strip() for k, v in row.items() if k is not None}
+            # Leere Zeilen überspringen
+            if any(cleaned.values()):
+                # Falls 'id' fehlt, aber 'name' vorhanden ist, automatisch eine ID erzeugen
+                if not cleaned.get("id") and cleaned.get("name"):
+                    cleaned["id"] = cleaned["name"].lower().replace(" ", "-")
+                if cleaned.get("id"):
+                    objects.append(cleaned)
     return objects
 
 def load_agency_knowledge() -> str:
@@ -65,7 +90,6 @@ def load_agency_knowledge() -> str:
                 print(f"PDF-Lesefehler ({pdf_path}): {e}")
     return "\n\n".join(parts)
 
-OBJECTS_LIST = load_objects_from_csv()
 AGENCY_KNOWLEDGE = load_agency_knowledge()
 
 LANG_NAMES = {
@@ -80,8 +104,12 @@ class AskRequest(BaseModel):
     lang: str = "de"
     object_id: Optional[str] = None
 
-def find_object(object_id: Optional[str]) -> Dict[str, str]:
-    if not OBJECTS_LIST:
+def get_current_objects() -> List[Dict[str, str]]:
+    """Lädt die CSV bei jeder Anfrage frisch, damit Änderungen an objekte.csv sofort live sind."""
+    return load_objects_from_csv()
+
+def find_object(object_id: Optional[str], objects_list: List[Dict[str, str]]) -> Dict[str, str]:
+    if not objects_list:
         return {
             "id": "demo",
             "name": "Muster-Apartment",
@@ -93,37 +121,45 @@ def find_object(object_id: Optional[str]) -> Dict[str, str]:
             "besonderheiten": "Klimaanlage, Balkon mit Meerblick."
         }
     if object_id:
-        for obj in OBJECTS_LIST:
-            if obj["id"].lower() == object_id.lower():
+        for obj in objects_list:
+            if obj.get("id", "").lower() == object_id.lower():
                 return obj
-    return OBJECTS_LIST[0]
+    return objects_list[0]
 
 def format_object_context(obj: Dict[str, str]) -> str:
-    return (
-        f"Objekt-Name: {obj.get('name')} (Ort: {obj.get('ort')})\n"
-        f"WLAN-Netzwerk (SSID): {obj.get('wifi_name')} | WLAN-Passwort: {obj.get('wifi_passwort')}\n"
-        f"Schlüsselbox & Zugang: {obj.get('schluesselbox')}\n"
-        f"Parkplatz: {obj.get('parkplatz')}\n"
-        f"Ausstattung & Besonderheiten: {obj.get('besonderheiten')}"
-    )
+    """Gibt ALLE Spalten des CSV-Eintrags dynamisch an die KI weiter."""
+    lines = []
+    for key, val in obj.items():
+        if key.lower() == "id" or not val:
+            continue
+        label = key.replace("_", " ").capitalize()
+        lines.append(f"{label}: {val}")
+    return "\n".join(lines)
 
 def direct_fallback_answer(query: str, obj: Dict[str, str], lang: str) -> str:
     q = query.lower()
+    name = obj.get("name", "Ihr Apartment")
     if any(w in q for w in ["wlan", "wifi", "internet", "passwort", "lozinka"]):
-        return f"{obj['name']}: Das WLAN-Netzwerk heißt {obj['wifi_name']} und das Passwort lautet {obj['wifi_passwort']}."
+        return f"{name}: Das WLAN-Netzwerk heißt {obj.get('wifi_name', '-')} und das Passwort lautet {obj.get('wifi_passwort', '-')}."
     if any(w in q for w in ["schlüssel", "key", "code", "check-in", "tür", "ključ", "sef"]):
-        return f"{obj['name']}: Ihre Schlüsselbox finden Sie hier: {obj['schluesselbox']}. Check-in ist ab 15:00 Uhr möglich."
+        return f"{name}: Ihre Schlüsselbox finden Sie hier: {obj.get('schluesselbox', '-')}. Check-in ist ab 15:00 Uhr möglich."
     if any(w in q for w in ["park", "auto", "garage", "stellplatz"]):
-        return f"{obj['name']}: Ihr Parkplatz: {obj['parkplatz']}."
+        return f"{name}: Ihr Parkplatz: {obj.get('parkplatz', '-')}."
     if any(w in q for w in ["check-out", "checkout", "abreise", "odjava"]):
         return "Check-out ist bis spätestens 10:00 Uhr. Bitte legen Sie den Schlüssel zurück in die Schlüsselbox und schalten Sie die Klimaanlage aus."
     if any(w in q for w in ["klima", "air", "warm", "kalt"]):
         return "Die Klimaanlage funktioniert nur bei geschlossenen Fenstern und Balkontüren. Empfohlene Temperatur ist 23 bis 25 Grad."
     if any(w in q for w in ["ausflug", "boot", "transfer", "izlet", "tour"]):
         return "Unsere Agentur organisiert tägliche Bootstouren zur Blauen Lagune, nach Hvar und Brač sowie Flughafentransfers mit 10 Prozent Gäste-Rabatt."
+    
+    # Dynamische Suche in allen CSV-Spalten als Fallback
+    for k, v in obj.items():
+        if k.lower() not in ("id", "name") and v and k.lower().replace("_", " ") in q:
+            return f"{name} – {k.replace('_', ' ').capitalize()}: {v}."
+
     return (
-        f"{obj['name']}: WLAN ist {obj['wifi_name']} (Passwort: {obj['wifi_passwort']}). "
-        f"Zugang: {obj['schluesselbox']}. Parkplatz: {obj['parkplatz']}. {obj['besonderheiten']}"
+        f"{name}: WLAN ist {obj.get('wifi_name', '-')} (Passwort: {obj.get('wifi_passwort', '-')}). "
+        f"Zugang: {obj.get('schluesselbox', '-')}. Parkplatz: {obj.get('parkplatz', '-')}. {obj.get('besonderheiten', '')}"
     )
 
 CACHED_MODEL: Optional[str] = None
@@ -177,13 +213,16 @@ async def get_index():
 
 @app.get("/api/objects")
 async def get_objects():
-    return JSONResponse({"objects": OBJECTS_LIST})
+    """Liefert alle Objekte aus der objekte.csv dynamisch an die index.html."""
+    objects = get_current_objects()
+    return JSONResponse({"objects": objects, "count": len(objects)})
 
 @app.post("/api/ask")
 async def api_ask(req: AskRequest):
     lang = req.lang if req.lang in LANG_NAMES else "de"
     query = (req.query or "").strip()
-    obj = find_object(req.object_id)
+    objects = get_current_objects()
+    obj = find_object(req.object_id, objects)
 
     if not query:
         return JSONResponse({"answer": "Bitte geben Sie eine Frage ein.", "source": "validation"})
@@ -210,7 +249,7 @@ FRAGE DES GASTES:
 
     ai_text, status = call_gemini_rest(prompt)
     if ai_text:
-        return JSONResponse({"answer": ai_text, "source": status, "object_name": obj["name"]})
+        return JSONResponse({"answer": ai_text, "source": status, "object_name": obj.get("name", obj.get("id"))})
 
     fallback_text = direct_fallback_answer(query, obj, lang)
-    return JSONResponse({"answer": fallback_text, "source": f"csv+handbuch ({status})", "object_name": obj["name"]})
+    return JSONResponse({"answer": fallback_text, "source": f"csv+handbuch ({status})", "object_name": obj.get("name", obj.get("id"))})
