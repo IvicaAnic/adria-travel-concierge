@@ -235,7 +235,7 @@
       <div class="chips" id="suggestion-chips"></div>
       <div class="search-box">
         <input type="text" id="query-input" placeholder="z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage..." onkeydown="if(event.key==='Enter') askAssistant()" />
-        <button class="btn-mic" id="mic-btn" onclick="startVoiceInput()">🎤 <span id="ui-mic-label">Sprechen</span></button>
+        <button class="btn-mic" id="mic-btn" onclick="toggleVoiceInput()">🎤 <span id="ui-mic-label">Sprechen</span></button>
         <button class="btn-primary" id="ask-btn" onclick="askAssistant()">🔍 <span id="ui-ask-label">Fragen</span></button>
       </div>
       <div class="status-badge" id="status-text">Lade Daten...</div>
@@ -272,12 +272,16 @@
     let activeRequestId = 0;
     let currentUtterance = null;
     let cachedVoices = [];
+    let activeRecognition = null;
+    let isListening = false;
+    let audioUnlocked = false;
+    let resumeTimer = null;
 
     const UI_TEXTS = {
-      de: { subtitle: "Objekt-Infos & Agentur-Handbuch per Stimme und Text", langTitle: "1. Sprache wählen", objTitle: "2. Apartment / Villa wählen (Agentur-Ansicht)", askTitleGuest: "2. Suchwort antippen, eingeben oder einsprechen", askTitleAgency: "3. Suchwort antippen, eingeben oder einsprechen", upsellTitleGuest: "3. Zusatzservices & Ausflüge der Agentur", upsellTitleAgency: "4. Zusatzservices & Provisionen der Agentur (Upselling)", placeholder: "z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage...", mic: "Sprechen", ask: "Fragen", replay: "Antwort vorlesen", mute: "Ton stoppen", welcome: "Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.", searching: "Suche passende Antwort...", speechCode: "de-DE", suggestions: ["WLAN Passwort", "Schlüsselbox & Zugang", "Parkplatz", "Pool & Ausstattung", "Klimaanlage", "Check-out", "Mülltrennung"] },
-      hr: { subtitle: "Podaci objekta i priručnik agencije glasom i tekstom", langTitle: "1. Odaberite jezik", objTitle: "2. Odaberite apartman / vilu (Agencija)", askTitleGuest: "2. Dodirnite pojam, upišite ili izgovorite pitanje", askTitleAgency: "3. Dodirnite pojam, upišite ili izgovorite pitanje", upsellTitleGuest: "3. Dodatne usluge i izleti agencije", upsellTitleAgency: "4. Dodatne usluge i izleti agencije (Upselling)", placeholder: "npr. Wi-Fi lozinka, šifra za ključ, parking, check-out...", mic: "Govori", ask: "Pitaj", replay: "Pročitaj odgovor", mute: "Zaustavi zvuk", welcome: "Dobrodošli u Adria Travel! Pitajte za Wi-Fi lozinku, sef za ključeve, parking, klimu ili check-out.", searching: "Tražim odgovor...", speechCode: "hr-HR", suggestions: ["Wi-Fi lozinka", "Šifra za ključeve", "Parking", "Bazen i oprema", "Klima uređaj", "Check-out", "Odvajanje otpada"] },
-      en: { subtitle: "Property details & agency manual via voice and text", langTitle: "1. Choose language", objTitle: "2. Select apartment / villa (Agency view)", askTitleGuest: "2. Tap a keyword, type or speak your question", askTitleAgency: "3. Tap a keyword, type or speak your question", upsellTitleGuest: "3. Agency add-on services & tours", upsellTitleAgency: "4. Agency add-on services & tours (Upselling)", placeholder: "e.g. Wi-Fi password, key box, parking, check-out...", mic: "Speak", ask: "Ask", replay: "Read aloud", mute: "Stop audio", welcome: "Welcome to Adria Travel! Ask for Wi-Fi password, key box code, parking, air conditioning or check-out.", searching: "Searching for answer...", speechCode: "en-US", suggestions: ["Wi-Fi password", "Key box code", "Parking", "Pool & amenities", "Air conditioning", "Check-out", "Recycling"] },
-      it: { subtitle: "Dati dell'alloggio e manuale dell'agenzia con voce e testo", langTitle: "1. Scegli la lingua", objTitle: "2. Seleziona appartamento / villa (Agenzia)", askTitleGuest: "2. Tocca una parola chiave, scrivi o parla", askTitleAgency: "3. Tocca una parola chiave, scrivi o parla", upsellTitleGuest: "3. Servizi extra ed escursioni dell'agenzia", upsellTitleAgency: "4. Servizi extra ed escursioni dell'agenzia", placeholder: "es. password Wi-Fi, cassetta chiavi, parcheggio, check-out...", mic: "Parla", ask: "Chiedi", replay: "Leggi risposta", mute: "Ferma audio", welcome: "Benvenuti in Adria Travel! Chiedi password Wi-Fi, codice chiavi, parcheggio, aria condizionata o check-out.", searching: "Ricerca risposta...", speechCode: "it-IT", suggestions: ["Password Wi-Fi", "Cassetta chiavi", "Parcheggio", "Piscina e dotazioni", "Aria condizionata", "Check-out", "Raccolta rifiuti"] }
+      de: { subtitle: "Objekt-Infos & Agentur-Handbuch per Stimme und Text", langTitle: "1. Sprache wählen", objTitle: "2. Apartment / Villa wählen (Agentur-Ansicht)", askTitleGuest: "2. Suchwort antippen, eingeben oder einsprechen", askTitleAgency: "3. Suchwort antippen, eingeben oder einsprechen", upsellTitleGuest: "3. Zusatzservices & Ausflüge der Agentur", upsellTitleAgency: "4. Zusatzservices & Provisionen der Agentur (Upselling)", placeholder: "z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage...", mic: "Sprechen", micStop: "Stopp", ask: "Fragen", replay: "Antwort vorlesen", mute: "Ton stoppen", welcome: "Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.", searching: "Suche passende Antwort...", speechCode: "de-DE", suggestions: ["WLAN Passwort", "Schlüsselbox & Zugang", "Parkplatz", "Pool & Ausstattung", "Klimaanlage", "Check-out", "Mülltrennung"] },
+      hr: { subtitle: "Podaci objekta i priručnik agencije glasom i tekstom", langTitle: "1. Odaberite jezik", objTitle: "2. Odaberite apartman / vilu (Agencija)", askTitleGuest: "2. Dodirnite pojam, upišite ili izgovorite pitanje", askTitleAgency: "3. Dodirnite pojam, upišite ili izgovorite pitanje", upsellTitleGuest: "3. Dodatne usluge i izleti agencije", upsellTitleAgency: "4. Dodatne usluge i izleti agencije (Upselling)", placeholder: "npr. Wi-Fi lozinka, šifra za ključ, parking, check-out...", mic: "Govori", micStop: "Stani", ask: "Pitaj", replay: "Pročitaj odgovor", mute: "Zaustavi zvuk", welcome: "Dobrodošli u Adria Travel! Pitajte za Wi-Fi lozinku, sef za ključeve, parking, klimu ili check-out.", searching: "Tražim odgovor...", speechCode: "hr-HR", suggestions: ["Wi-Fi lozinka", "Šifra za ključeve", "Parking", "Bazen i oprema", "Klima uređaj", "Check-out", "Odvajanje otpada"] },
+      en: { subtitle: "Property details & agency manual via voice and text", langTitle: "1. Choose language", objTitle: "2. Select apartment / villa (Agency view)", askTitleGuest: "2. Tap a keyword, type or speak your question", askTitleAgency: "3. Tap a keyword, type or speak your question", upsellTitleGuest: "3. Agency add-on services & tours", upsellTitleAgency: "4. Agency add-on services & tours (Upselling)", placeholder: "e.g. Wi-Fi password, key box, parking, check-out...", mic: "Speak", micStop: "Stop", ask: "Ask", replay: "Read aloud", mute: "Stop audio", welcome: "Welcome to Adria Travel! Ask for Wi-Fi password, key box code, parking, air conditioning or check-out.", searching: "Searching for answer...", speechCode: "en-US", suggestions: ["Wi-Fi password", "Key box code", "Parking", "Pool & amenities", "Air conditioning", "Check-out", "Recycling"] },
+      it: { subtitle: "Dati dell'alloggio e manuale dell'agenzia con voce e testo", langTitle: "1. Scegli la lingua", objTitle: "2. Seleziona appartamento / villa (Agenzia)", askTitleGuest: "2. Tocca una parola chiave, scrivi o parla", askTitleAgency: "3. Tocca una parola chiave, scrivi o parla", upsellTitleGuest: "3. Servizi extra ed escursioni dell'agenzia", upsellTitleAgency: "4. Servizi extra ed escursioni dell'agenzia", placeholder: "es. password Wi-Fi, cassetta chiavi, parcheggio, check-out...", mic: "Parla", micStop: "Stop", ask: "Chiedi", replay: "Leggi risposta", mute: "Ferma audio", welcome: "Benvenuti in Adria Travel! Chiedi password Wi-Fi, codice chiavi, parcheggio, aria condizionata o check-out.", searching: "Ricerca risposta...", speechCode: "it-IT", suggestions: ["Password Wi-Fi", "Cassetta chiavi", "Parcheggio", "Piscina e dotazioni", "Aria condizionata", "Check-out", "Raccolta rifiuti"] }
     };
 
     function refreshVoices() {
@@ -288,6 +292,17 @@
     if ("speechSynthesis" in window) {
       refreshVoices();
       window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function unlockSpeechSynthesis() {
+      if (!("speechSynthesis" in window) || audioUnlocked) return;
+      try {
+        const warm = new SpeechSynthesisUtterance(" ");
+        warm.volume = 0;
+        warm.lang = UI_TEXTS[currentLang].speechCode;
+        window.speechSynthesis.speak(warm);
+        audioUnlocked = true;
+      } catch (e) {}
     }
 
     function pickVoiceForLang(langCode) {
@@ -308,6 +323,11 @@
       const t = UI_TEXTS[currentLang];
       document.getElementById("ui-ask-title").innerText = isGuestMode ? t.askTitleGuest : t.askTitleAgency;
       document.getElementById("ui-upsell-title").innerText = isGuestMode ? t.upsellTitleGuest : t.upsellTitleAgency;
+    }
+
+    function updateMicLabel() {
+      const t = UI_TEXTS[currentLang];
+      document.getElementById("ui-mic-label").innerText = isListening ? t.micStop : t.mic;
     }
 
     async function loadObjectsFromServer() {
@@ -380,11 +400,13 @@
     }
 
     function selectSuggestion(word) {
+      unlockSpeechSynthesis();
       document.getElementById("query-input").value = word;
       askAssistant();
     }
 
     function setLang(lang, btn) {
+      unlockSpeechSynthesis();
       stopSpeaking();
       currentLang = lang;
       document.querySelectorAll(".lang-grid .pill-btn").forEach(b => b.classList.remove("active"));
@@ -393,7 +415,7 @@
       document.getElementById("ui-subtitle").innerText = t.subtitle;
       document.getElementById("ui-lang-title").innerText = t.langTitle;
       document.getElementById("ui-obj-title").innerText = t.objTitle;
-      document.getElementById("ui-mic-label").innerText = t.mic;
+      updateMicLabel();
       document.getElementById("ui-ask-label").innerText = t.ask;
       document.getElementById("ui-replay").innerText = t.replay;
       document.getElementById("ui-mute").innerText = t.mute;
@@ -404,6 +426,7 @@
     }
 
     function selectObject(objectId, btn) {
+      unlockSpeechSynthesis();
       stopSpeaking();
       currentObjectId = objectId;
       document.querySelectorAll(".object-grid .pill-btn").forEach(b => b.classList.remove("active"));
@@ -413,6 +436,7 @@
     }
 
     async function askAssistant() {
+      unlockSpeechSynthesis();
       if (isRequestRunning) return;
       const query = document.getElementById("query-input").value.trim();
       if (!query) return;
@@ -455,6 +479,7 @@
       }
       if (!lastAnswer) return;
 
+      clearTimeout(resumeTimer);
       const langCode = UI_TEXTS[currentLang].speechCode;
       const utterance = new SpeechSynthesisUtterance(lastAnswer);
       utterance.lang = langCode;
@@ -466,46 +491,122 @@
       utterance.onstart = () => {
         statusEl.innerText = `Audio läuft (${chosenVoice ? chosenVoice.lang : langCode})...`;
       };
+      utterance.onend = () => {
+        clearTimeout(resumeTimer);
+      };
       utterance.onerror = (e) => {
+        clearTimeout(resumeTimer);
         statusEl.innerText = `Audio blockiert/Fehler (${e.error || "unbekannt"}) – bitte „Antwort vorlesen“ tippen.`;
       };
 
       currentUtterance = utterance;
       if (isDirectClick) {
         window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utterance);
-      } else {
-        window.speechSynthesis.speak(utterance);
       }
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
+
+      // Android/Chrome Workaround: lange/verzögerte Utterances manchmal pausiert halten
+      resumeTimer = setTimeout(() => {
+        if ("speechSynthesis" in window && window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+      }, 250);
     }
 
     function stopSpeaking() {
+      clearTimeout(resumeTimer);
       currentUtterance = null;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     }
 
-    function startVoiceInput() {
+    function toggleVoiceInput() {
+      unlockSpeechSynthesis();
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const statusEl = document.getElementById("status-text");
+      const micBtn = document.getElementById("mic-btn");
+
       if (!SpeechRecognition) {
-        alert("Spracheingabe wird von diesem Browser nicht unterstützt.");
+        statusEl.innerText = "Spracheingabe wird in diesem Browser nicht unterstützt – bitte Text eintippen.";
         return;
       }
+
+      // Zweiter Tap stoppt aktiv laufende Aufnahme sauber (verhindert doppelte Starts auf Android/Chrome)
+      if (isListening && activeRecognition) {
+        try { activeRecognition.stop(); } catch (e) {}
+        return;
+      }
+
       stopSpeaking();
       const recognition = new SpeechRecognition();
+      activeRecognition = recognition;
       recognition.lang = UI_TEXTS[currentLang].speechCode;
-      recognition.interimResults = false;
-      const micBtn = document.getElementById("mic-btn");
-      micBtn.classList.add("listening");
-      recognition.onresult = (event) => {
-        document.getElementById("query-input").value = event.results[0][0].transcript;
-        micBtn.classList.remove("listening");
-        askAssistant();
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        isListening = true;
+        micBtn.classList.add("listening");
+        updateMicLabel();
+        statusEl.innerText = `Mikrofon aktiv (${recognition.lang}) – bitte jetzt sprechen...`;
       };
-      recognition.onerror = () => micBtn.classList.remove("listening");
-      recognition.onend = () => micBtn.classList.remove("listening");
-      recognition.start();
+
+      recognition.onresult = (event) => {
+        let finalTranscript = "";
+        let interimTranscript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          if (res.isFinal) {
+            finalTranscript += res[0].transcript;
+          } else {
+            interimTranscript += res[0].transcript;
+          }
+        }
+        const currentText = (finalTranscript || interimTranscript).trim();
+        if (currentText) {
+          document.getElementById("query-input").value = currentText;
+        }
+        if (finalTranscript.trim()) {
+          isListening = false;
+          micBtn.classList.remove("listening");
+          updateMicLabel();
+          askAssistant();
+        }
+      };
+
+      recognition.onerror = (event) => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+        updateMicLabel();
+        const code = event.error || "unknown";
+        const messages = {
+          "not-allowed": "Mikrofon blockiert – bitte in Chrome unter Website-Einstellungen Mikrofon erlauben.",
+          "service-not-allowed": "Sprachdienst blockiert – bitte Chrome direkt öffnen oder Google-Sprachdienst prüfen.",
+          "no-speech": "Keine Sprache erkannt – bitte lauter/näher sprechen oder Text eingeben.",
+          "audio-capture": "Kein Mikrofon gefunden oder durch andere App belegt.",
+          "network": "Netzwerkfehler bei der Spracherkennung – bitte Text eingeben."
+        };
+        statusEl.innerText = messages[code] || `Spracherkennung Fehler (${code}) – bitte Text eingeben.`;
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        micBtn.classList.remove("listening");
+        updateMicLabel();
+        activeRecognition = null;
+      };
+
+      try {
+        recognition.start();
+      } catch (err) {
+        isListening = false;
+        micBtn.classList.remove("listening");
+        updateMicLabel();
+        statusEl.innerText = "Mikrofon konnte nicht gestartet werden – bitte erneut tippen.";
+      }
     }
 
     renderSuggestions();
