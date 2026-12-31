@@ -44,33 +44,42 @@ def load_objects_from_csv() -> List[Dict[str, str]]:
     if not os.path.isfile(CSV_FILE):
         return objects
 
-    with open(CSV_FILE, "r", encoding="utf-8-sig") as f:
-        sample = f.read(4096)
-        f.seek(0)
-        if not sample.strip():
-            return objects
+    raw_bytes = None
+    with open(CSV_FILE, "rb") as fb:
+        raw_bytes = fb.read()
+    if not raw_bytes or not raw_bytes.strip():
+        return objects
 
-        # Trennzeichen automatisch erkennen (Standard: Semikolon)
-        delimiter = ";"
+    # Encoding automatisch erkennen (Excel-Export ist oft cp1252 / latin-1 statt UTF-8)
+    text = None
+    for enc in ("utf-8-sig", "cp1252", "latin-1"):
         try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=";,\t")
-            delimiter = dialect.delimiter
-        except csv.Error:
-            if sample.count(",") > sample.count(";"):
-                delimiter = ","
+            text = raw_bytes.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        text = raw_bytes.decode("utf-8", errors="replace")
 
-        reader = csv.DictReader(f, delimiter=delimiter)
-        for row in reader:
-            if not row:
-                continue
-            cleaned = {k.strip(): (v or "").strip() for k, v in row.items() if k is not None}
-            # Leere Zeilen überspringen
-            if any(cleaned.values()):
-                # Falls 'id' fehlt, aber 'name' vorhanden ist, automatisch eine ID erzeugen
-                if not cleaned.get("id") and cleaned.get("name"):
-                    cleaned["id"] = cleaned["name"].lower().replace(" ", "-")
-                if cleaned.get("id"):
-                    objects.append(cleaned)
+    sample = text[:4096]
+    delimiter = ";"
+    try:
+        dialect = csv.Sniffer().sniff(sample, delimiters=";,\t")
+        delimiter = dialect.delimiter
+    except csv.Error:
+        if sample.count(",") > sample.count(";"):
+            delimiter = ","
+
+    reader = csv.DictReader(text.splitlines(), delimiter=delimiter)
+    for row in reader:
+        if not row:
+            continue
+        cleaned = {k.strip(): (v or "").strip() for k, v in row.items() if k is not None}
+        if any(cleaned.values()):
+            if not cleaned.get("id") and cleaned.get("name"):
+                cleaned["id"] = cleaned["name"].lower().replace(" ", "-")
+            if cleaned.get("id"):
+                objects.append(cleaned)
     return objects
 
 def load_agency_knowledge() -> str:
