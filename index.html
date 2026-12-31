@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Adria Travel Dalmatien – Digitaler Gäste-Concierge (White-Label Demo)</title>
+  <title>Adria Travel Dalmatien – Digitaler Gäste-Concierge</title>
   <style>
     :root {
       --bg: #f0f9ff;
@@ -256,9 +256,9 @@
 <body>
   <div class="container">
     <div class="header">
-      <div class="whitelabel-badge">WHITE-LABEL DEMO • TOURISMUS-AGENTUR DALMATIEN</div>
-      <h1>🏡 Adria Travel – Digitaler Gäste-Concierge</h1>
-      <p id="ui-subtitle">Objekt-Infos (CSV/Excel) &amp; Agentur-Handbuch per Stimme und Text</p>
+      <div class="whitelabel-badge" id="ui-badge">ADRIA TRAVEL • DIGITALER GÄSTE-CONCIERGE</div>
+      <h1 id="ui-header-title">🏡 Adria Travel – Digitaler Gäste-Concierge</h1>
+      <p id="ui-subtitle">Objekt-Infos &amp; Agentur-Handbuch per Stimme und Text</p>
     </div>
 
     <!-- 1. Sprachauswahl -->
@@ -272,14 +272,14 @@
       </div>
     </div>
 
-    <!-- 2. Objekt-Auswahl (dynamisch aus objekte.csv geladen) -->
-    <div class="card">
-      <div class="section-title" id="ui-obj-title">2. Apartment / Villa wählen (simuliert QR-Code-Scan im Objekt)</div>
+    <!-- 2. Objekt-Auswahl (NUR für Agentur-Ansicht sichtbar; im Gäste-QR-Modus ausgeblendet) -->
+    <div class="card" id="agency-object-card">
+      <div class="section-title" id="ui-obj-title">2. Apartment / Villa wählen (Agentur-Ansicht)</div>
       <div class="object-grid" id="object-grid">
         <div style="font-size:14px; color:#64748b;">Lade Apartments aus objekte.csv...</div>
       </div>
       <div class="object-details" id="object-details">
-        <strong style="color:var(--navy);">📋 Geladene Daten aus objekte.csv:</strong>
+        <strong style="color:var(--navy);">📋 Geladene Daten aus objekte.csv (intern):</strong>
         <div class="object-details-grid" id="object-details-grid"></div>
       </div>
       <div class="qr-bar" id="qr-preview">
@@ -289,7 +289,7 @@
 
     <!-- 3. Fragen & Sprachausgabe -->
     <div class="card">
-      <div class="section-title" id="ui-ask-title">3. Suchwort antippen, eingeben oder einsprechen</div>
+      <div class="section-title" id="ui-ask-title">2. Suchwort antippen, eingeben oder einsprechen</div>
       <div class="chips" id="suggestion-chips"></div>
 
       <div class="search-box">
@@ -297,11 +297,11 @@
         <button class="btn-mic" id="mic-btn" onclick="startVoiceInput()">🎤 <span id="ui-mic-label">Sprechen</span></button>
         <button class="btn-primary" id="ask-btn" onclick="askAssistant()">🔍 <span id="ui-ask-label">Fragen</span></button>
       </div>
-      <div class="status-badge" id="status-text">Lade Ebene 1 (objekte.csv)...</div>
+      <div class="status-badge" id="status-text">Lade Daten...</div>
 
       <div class="answer-box">
         <p class="answer-text" id="answer-text">
-          Willkommen bei Adria Travel! Wählen Sie oben ein Apartment (wie beim Scannen des QR-Codes) und fragen Sie nach WLAN, Schlüsselbox, Pool, Check-out oder Ausflügen.
+          Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.
         </p>
         <div class="audio-controls">
           <button class="btn-audio" onclick="speakAnswer()">🔊 <span id="ui-replay">Antwort vorlesen</span></button>
@@ -312,7 +312,7 @@
 
     <!-- 4. Upselling-Bereich für die Tourismus-Agentur -->
     <div class="card">
-      <div class="section-title" id="ui-upsell-title">4. Zusatzservices &amp; Provisionen der Agentur (Upselling)</div>
+      <div class="section-title" id="ui-upsell-title">3. Zusatzservices &amp; Ausflüge der Agentur</div>
       <div class="upsell-grid">
         <button class="upsell-btn" onclick="selectSuggestion('Welche Bootstouren bietet die Agentur an?')">🚤 Bootstour Blaue Lagune &amp; Inseln</button>
         <button class="upsell-btn" onclick="selectSuggestion('Wie buche ich einen Flughafentransfer?')">🚕 Flughafentransfer Split / Zadar</button>
@@ -324,6 +324,8 @@
   <script>
     let currentLang = "de";
     let currentObjectId = "";
+    let currentObjectName = "";
+    let isGuestMode = false;
     let allObjects = [];
     let lastAnswer = document.getElementById("answer-text").innerText;
     let isRequestRunning = false;
@@ -331,66 +333,74 @@
 
     const UI_TEXTS = {
       de: {
-        subtitle: "Objekt-Infos (CSV/Excel) & Agentur-Handbuch per Stimme und Text",
+        subtitle: "Objekt-Infos & Agentur-Handbuch per Stimme und Text",
         langTitle: "1. Sprache wählen",
-        objTitle: "2. Apartment / Villa wählen (simuliert QR-Code-Scan im Objekt)",
-        askTitle: "3. Suchwort antippen, eingeben oder einsprechen",
-        upsellTitle: "4. Zusatzservices & Provisionen der Agentur (Upselling)",
+        objTitle: "2. Apartment / Villa wählen (Agentur-Ansicht)",
+        askTitleGuest: "2. Suchwort antippen, eingeben oder einsprechen",
+        askTitleAgency: "3. Suchwort antippen, eingeben oder einsprechen",
+        upsellTitleGuest: "3. Zusatzservices & Ausflüge der Agentur",
+        upsellTitleAgency: "4. Zusatzservices & Provisionen der Agentur (Upselling)",
         placeholder: "z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage...",
         mic: "Sprechen",
         ask: "Fragen",
         replay: "Antwort vorlesen",
         mute: "Ton stoppen",
         welcome: "Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.",
-        searching: "Durchsuche Objekt-CSV und Agentur-Handbuch...",
+        searching: "Suche passende Antwort...",
         speechCode: "de-DE",
         suggestions: ["WLAN Passwort", "Schlüsselbox & Zugang", "Parkplatz", "Pool & Ausstattung", "Klimaanlage", "Check-out", "Mülltrennung"]
       },
       hr: {
-        subtitle: "Podaci objekta (CSV/Excel) i priručnik agencije glasom i tekstom",
+        subtitle: "Podaci objekta i priručnik agencije glasom i tekstom",
         langTitle: "1. Odaberite jezik",
-        objTitle: "2. Odaberite apartman / vilu (simulira skeniranje QR koda)",
-        askTitle: "3. Dodirnite pojam, upišite ili izgovorite pitanje",
-        upsellTitle: "4. Dodatne usluge i izleti agencije (Upselling)",
+        objTitle: "2. Odaberite apartman / vilu (Agencija)",
+        askTitleGuest: "2. Dodirnite pojam, upišite ili izgovorite pitanje",
+        askTitleAgency: "3. Dodirnite pojam, upišite ili izgovorite pitanje",
+        upsellTitleGuest: "3. Dodatne usluge i izleti agencije",
+        upsellTitleAgency: "4. Dodatne usluge i izleti agencije (Upselling)",
         placeholder: "npr. Wi-Fi lozinka, šifra za ključ, parking, check-out...",
         mic: "Govori",
         ask: "Pitaj",
         replay: "Pročitaj odgovor",
         mute: "Zaustavi zvuk",
         welcome: "Dobrodošli u Adria Travel! Pitajte za Wi-Fi lozinku, sef za ključeve, parking, klimu ili check-out.",
-        searching: "Pretražujem podatke objekta i priručnik agencije...",
+        searching: "Tražim odgovor...",
         speechCode: "hr-HR",
         suggestions: ["Wi-Fi lozinka", "Šifra za ključeve", "Parking", "Bazen i oprema", "Klima uređaj", "Check-out", "Odvajanje otpada"]
       },
       en: {
-        subtitle: "Property details (CSV/Excel) & agency manual via voice and text",
+        subtitle: "Property details & agency manual via voice and text",
         langTitle: "1. Choose language",
-        objTitle: "2. Select apartment / villa (simulates QR code scan)",
-        askTitle: "3. Tap a keyword, type or speak your question",
-        upsellTitle: "4. Agency add-on services & tours (Upselling)",
+        objTitle: "2. Select apartment / villa (Agency view)",
+        askTitleGuest: "2. Tap a keyword, type or speak your question",
+        askTitleAgency: "3. Tap a keyword, type or speak your question",
+        upsellTitleGuest: "3. Agency add-on services & tours",
+        upsellTitleAgency: "4. Agency add-on services & tours (Upselling)",
         placeholder: "e.g. Wi-Fi password, key box, parking, check-out...",
         mic: "Speak",
         ask: "Ask",
         replay: "Read aloud",
         mute: "Stop audio",
         welcome: "Welcome to Adria Travel! Ask for Wi-Fi password, key box code, parking, air conditioning or check-out.",
-        searching: "Searching property CSV and agency manual...",
+        searching: "Searching for answer...",
         speechCode: "en-US",
         suggestions: ["Wi-Fi password", "Key box code", "Parking", "Pool & amenities", "Air conditioning", "Check-out", "Recycling"]
       },
       it: {
-        subtitle: "Dati dell'alloggio (CSV/Excel) e manuale dell'agenzia con voce e testo",
+        subtitle: "Dati dell'alloggio e manuale dell'agenzia con voce e testo",
         langTitle: "1. Scegli la lingua",
-        objTitle: "2. Seleziona appartamento / villa (simula scansione QR)",
-        askTitle: "3. Tocca una parola chiave, scrivi o parla",
-        upsellTitle: "4. Servizi extra ed escursioni dell'agenzia",
+        objTitle: "2. Seleziona appartamento / villa (Agenzia)",
+        askTitleGuest: "2. Tocca una parola chiave, scrivi o parla",
+        askTitleAgency: "3. Tocca una parola chiave, scrivi o parla",
+        upsellTitleGuest: "3. Servizi extra ed escursioni dell'agenzia",
+        upsellTitleAgency: "4. Servizi extra ed escursioni dell'agenzia",
         placeholder: "es. password Wi-Fi, cassetta chiavi, parcheggio, check-out...",
         mic: "Parla",
         ask: "Chiedi",
         replay: "Leggi risposta",
         mute: "Ferma audio",
         welcome: "Benvenuti in Adria Travel! Chiedi password Wi-Fi, codice chiavi, parcheggio, aria condizionata o check-out.",
-        searching: "Ricerca nei dati dell'alloggio e nel manuale...",
+        searching: "Ricerca risposta...",
         speechCode: "it-IT",
         suggestions: ["Password Wi-Fi", "Cassetta chiavi", "Parcheggio", "Piscina e dotazioni", "Aria condizionata", "Check-out", "Raccolta rifiuti"]
       }
@@ -404,43 +414,76 @@
         .replace(/"/g, "&quot;");
     }
 
+    function updateSectionNumbers() {
+      const t = UI_TEXTS[currentLang];
+      document.getElementById("ui-ask-title").innerText = isGuestMode ? t.askTitleGuest : t.askTitleAgency;
+      document.getElementById("ui-upsell-title").innerText = isGuestMode ? t.upsellTitleGuest : t.upsellTitleAgency;
+    }
+
     async function loadObjectsFromServer() {
+      const params = new URLSearchParams(window.location.search);
+      const hausParam = (params.get("haus") || "").trim();
+      const agencyCard = document.getElementById("agency-object-card");
       const grid = document.getElementById("object-grid");
       const statusEl = document.getElementById("status-text");
+
+      isGuestMode = hausParam.length > 0;
+
+      // Im Gäste-Modus (QR-Code-Scan) sofort die Agentur-Karte mit der gesamten CSV ausblenden
+      if (isGuestMode) {
+        agencyCard.style.display = "none";
+      } else {
+        agencyCard.style.display = "block";
+      }
+      updateSectionNumbers();
+
       try {
-        const res = await fetch("/api/objects");
+        const apiUrl = isGuestMode
+          ? `/api/objects?haus=${encodeURIComponent(hausParam)}`
+          : "/api/objects";
+        const res = await fetch(apiUrl);
         const data = await res.json();
         allObjects = Array.isArray(data.objects) ? data.objects : [];
 
         if (allObjects.length === 0) {
-          grid.innerHTML = `<div style="font-size:14px; color:#b91c1c;">Keine Einträge in objekte.csv gefunden. Bitte objekte.csv befüllen.</div>`;
-          statusEl.innerText = "Hinweis: objekte.csv ist leer oder nicht vorhanden.";
+          if (!isGuestMode) {
+            grid.innerHTML = `<div style="font-size:14px; color:#b91c1c;">Keine Einträge in objekte.csv gefunden. Bitte objekte.csv befüllen.</div>`;
+          }
+          statusEl.innerText = "Hinweis: Apartment nicht gefunden.";
           return;
         }
 
-        // URL-Parameter ?haus=... prüfen
-        const params = new URLSearchParams(window.location.search);
-        const hausParam = params.get("haus");
-        const found = hausParam && allObjects.find(o => (o.id || "").toLowerCase() === hausParam.toLowerCase());
-        currentObjectId = found ? found.id : allObjects[0].id;
+        const selected = allObjects[0];
+        currentObjectId = selected.id;
+        currentObjectName = selected.ort ? `${selected.name} (${selected.ort})` : (selected.name || selected.id);
 
-        // Buttons dynamisch erzeugen
-        grid.innerHTML = allObjects.map(obj => {
-          const isActive = obj.id === currentObjectId ? "active" : "";
-          const label = obj.ort ? `${obj.name} (${obj.ort})` : (obj.name || obj.id);
-          return `<button class="pill-btn ${isActive}" data-id="${escapeHtml(obj.id)}" onclick="selectObject('${escapeHtml(obj.id)}', this)">${escapeHtml(label)}</button>`;
-        }).join("");
+        if (isGuestMode) {
+          // Header direkt mit dem Namen des gescannten Apartments personalisieren
+          document.getElementById("ui-header-title").innerText = `🏡 ${currentObjectName}`;
+          document.getElementById("ui-badge").innerText = "ADRIA TRAVEL • IHR DIGITALER GÄSTE-CONCIERGE";
+          statusEl.innerText = `Bereit für ${currentObjectName}.`;
+        } else {
+          // Agentur-Modus: Alle Apartments aus objekte.csv anzeigen
+          grid.innerHTML = allObjects.map(obj => {
+            const isActive = obj.id === currentObjectId ? "active" : "";
+            const label = obj.ort ? `${obj.name} (${obj.ort})` : (obj.name || obj.id);
+            return `<button class="pill-btn ${isActive}" data-id="${escapeHtml(obj.id)}" onclick="selectObject('${escapeHtml(obj.id)}', this)">${escapeHtml(label)}</button>`;
+          }).join("");
 
-        renderSelectedObjectDetails();
-        updateQrPreview();
-        statusEl.innerText = `Bereit – ${allObjects.length} Objekt(e) aus objekte.csv & Agentur-Wissen geladen.`;
+          renderSelectedObjectDetails();
+          updateQrPreview();
+          statusEl.innerText = `Agentur-Modus – ${allObjects.length} Objekt(e) aus objekte.csv geladen.`;
+        }
       } catch (err) {
-        grid.innerHTML = `<div style="font-size:14px; color:#b91c1c;">Fehler beim Laden der objekte.csv vom Server.</div>`;
-        statusEl.innerText = "Verbindungsfehler beim Laden der Objekte.";
+        if (!isGuestMode) {
+          grid.innerHTML = `<div style="font-size:14px; color:#b91c1c;">Fehler beim Laden der objekte.csv vom Server.</div>`;
+        }
+        statusEl.innerText = "Verbindungsfehler beim Laden der Daten.";
       }
     }
 
     function renderSelectedObjectDetails() {
+      if (isGuestMode) return;
       const box = document.getElementById("object-details");
       const grid = document.getElementById("object-details-grid");
       const obj = allObjects.find(o => o.id === currentObjectId);
@@ -465,6 +508,7 @@
     }
 
     function updateQrPreview() {
+      if (isGuestMode) return;
       const baseUrl = window.location.origin || "https://ihre-agentur-demo.onrender.com";
       document.getElementById("qr-url").innerText = `${baseUrl}/?haus=${encodeURIComponent(currentObjectId)}`;
     }
@@ -493,14 +537,13 @@
       document.getElementById("ui-subtitle").innerText = t.subtitle;
       document.getElementById("ui-lang-title").innerText = t.langTitle;
       document.getElementById("ui-obj-title").innerText = t.objTitle;
-      document.getElementById("ui-ask-title").innerText = t.askTitle;
-      document.getElementById("ui-upsell-title").innerText = t.upsellTitle;
       document.getElementById("ui-mic-label").innerText = t.mic;
       document.getElementById("ui-ask-label").innerText = t.ask;
       document.getElementById("ui-replay").innerText = t.replay;
       document.getElementById("ui-mute").innerText = t.mute;
       document.getElementById("answer-text").innerText = t.welcome;
       lastAnswer = t.welcome;
+      updateSectionNumbers();
       renderSuggestions();
     }
 
@@ -541,7 +584,9 @@
 
         lastAnswer = data.answer || "";
         document.getElementById("answer-text").innerText = lastAnswer;
-        document.getElementById("status-text").innerText = `Objekt: ${data.object_name} • Quelle: ${data.source}`;
+        document.getElementById("status-text").innerText = isGuestMode
+          ? `${data.object_name}`
+          : `Objekt: ${data.object_name} • Quelle: ${data.source}`;
         speakAnswer();
       } catch (err) {
         if (reqId === activeRequestId) {

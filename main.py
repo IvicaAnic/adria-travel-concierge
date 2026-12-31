@@ -39,18 +39,16 @@ AGENCY_GENERAL_KNOWLEDGE = """
 """
 
 def load_objects_from_csv() -> List[Dict[str, str]]:
-    """Liest die CSV-Datei dynamisch aus. Erkennt automatisch ';' oder ',' als Trennzeichen."""
+    """Liest die CSV-Datei dynamisch aus. Erkennt automatisch Encoding und Trennzeichen."""
     objects: List[Dict[str, str]] = []
     if not os.path.isfile(CSV_FILE):
         return objects
 
-    raw_bytes = None
     with open(CSV_FILE, "rb") as fb:
         raw_bytes = fb.read()
     if not raw_bytes or not raw_bytes.strip():
         return objects
 
-    # Encoding automatisch erkennen (Excel-Export ist oft cp1252 / latin-1 statt UTF-8)
     text = None
     for enc in ("utf-8-sig", "cp1252", "latin-1"):
         try:
@@ -160,8 +158,7 @@ def direct_fallback_answer(query: str, obj: Dict[str, str], lang: str) -> str:
         return "Die Klimaanlage funktioniert nur bei geschlossenen Fenstern und Balkontüren. Empfohlene Temperatur ist 23 bis 25 Grad."
     if any(w in q for w in ["ausflug", "boot", "transfer", "izlet", "tour"]):
         return "Unsere Agentur organisiert tägliche Bootstouren zur Blauen Lagune, nach Hvar und Brač sowie Flughafentransfers mit 10 Prozent Gäste-Rabatt."
-    
-    # Dynamische Suche in allen CSV-Spalten als Fallback
+
     for k, v in obj.items():
         if k.lower() not in ("id", "name") and v and k.lower().replace("_", " ") in q:
             return f"{name} – {k.replace('_', ' ').capitalize()}: {v}."
@@ -221,10 +218,17 @@ async def get_index():
         return f.read()
 
 @app.get("/api/objects")
-async def get_objects():
-    """Liefert alle Objekte aus der objekte.csv dynamisch an die index.html."""
+async def get_objects(haus: Optional[str] = None):
+    """
+    Liefert im Gäste-Modus (wenn ?haus=<id> übergeben wird) NUR das eine Apartment zurück.
+    Ohne ?haus=... (Agentur-Modus) werden alle Objekte aus der objekte.csv geliefert.
+    """
     objects = get_current_objects()
-    return JSONResponse({"objects": objects, "count": len(objects)})
+    if haus:
+        matched = [o for o in objects if o.get("id", "").lower() == haus.lower()]
+        if matched:
+            return JSONResponse({"objects": matched, "count": 1, "mode": "guest"})
+    return JSONResponse({"objects": objects, "count": len(objects), "mode": "agency"})
 
 @app.post("/api/ask")
 async def api_ask(req: AskRequest):
