@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Adria Travel Dalmatien – Digitaler Gäste-Concierge (White-Label Demo)</title>
+  <style>
+    :root {
+      --bg: #f0f9ff;
+      --card: #ffffff;
+      --navy: #0c4a6e;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --teal: #0f766e;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #bae6fd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 100%);
+      color: var(--text);
+      margin: 0;
+      padding: 18px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+    }
+    .header {
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(12, 74, 110, 0.18);
+      margin-bottom: 16px;
+    }
+    .whitelabel-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      letter-spacing: 0.03em;
+    }
+    .header h1 {
+      margin: 0 0 6px 0;
+      font-size: 25px;
+    }
+    .header p {
+      margin: 0;
+      color: #bae6fd;
+      font-size: 15px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07);
+      margin-bottom: 16px;
+      border: 1px solid #e2e8f0;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      margin: 0 0 12px 0;
+    }
+    .lang-grid, .object-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .pill-btn {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .pill-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .qr-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #f0fdf4;
+      border: 1px dashed #4ade80;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #166534;
+      word-break: break-all;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip:hover {
+      background: #bae6fd;
+    }
+    .search-box {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      padding: 14px 16px;
+      font-size: 17px;
+      border: 2px solid #94a3b8;
+      border-radius: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .btn-primary, .btn-mic, .btn-audio {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-mic {
+      background: var(--teal);
+      color: #ffffff;
+    }
+    .btn-mic.listening {
+      background: #dc2626;
+    }
+    .answer-box {
+      background: #f0f9ff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+    .answer-text {
+      font-size: 18px;
+      line-height: 1.55;
+      margin: 0 0 14px 0;
+      color: #0f172a;
+    }
+    .audio-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn-audio {
+      background: #ffffff;
+      color: var(--navy);
+      border: 2px solid var(--navy);
+      padding: 10px 15px;
+      font-size: 14px;
+    }
+    .status-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .upsell-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .upsell-btn {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: left;
+    }
+    .upsell-btn:hover {
+      background: #fef3c7;
+    }
+    @media (max-width: 540px) {
+      body { padding: 10px; }
+      .header, .card { padding: 15px; border-radius: 16px; }
+      .header h1 { font-size: 20px; }
+      .lang-grid, .object-grid { grid-template-columns: 1fr 1fr; }
+      .search-box { flex-direction: column; }
+      .search-box input[type="text"],
+      .search-box button { width: 100%; justify-content: center; }
+      .audio-controls button { flex: 1; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="whitelabel-badge">WHITE-LABEL DEMO • TOURISMUS-AGENTUR DALMATIEN</div>
+      <h1>🏡 Adria Travel – Digitaler Gäste-Concierge</h1>
+      <p id="ui-subtitle">Objekt-Infos (CSV/Excel) &amp; Agentur-Handbuch per Stimme und Text</p>
+    </div>
+
+    <!-- 1. Sprachauswahl -->
+    <div class="card">
+      <div class="section-title" id="ui-lang-title">1. Sprache wählen / Odaberite jezik</div>
+      <div class="lang-grid">
+        <button class="pill-btn active" onclick="setLang('de', this)">🇩🇪 Deutsch</button>
+        <button class="pill-btn" onclick="setLang('hr', this)">🇭🇷 Hrvatski</button>
+        <button class="pill-btn" onclick="setLang('en', this)">🇬🇧 English</button>
+        <button class="pill-btn" onclick="setLang('it', this)">🇮🇹 Italiano</button>
+      </div>
+    </div>
+
+    <!-- 2. Objekt-Auswahl (simuliert QR-Code Scan im Apartment) -->
+    <div class="card">
+      <div class="section-title" id="ui-obj-title">2. Apartment / Villa wählen (simuliert QR-Code-Scan im Objekt)</div>
+      <div class="object-grid" id="object-grid">
+        <button class="pill-btn active" onclick="selectObject('villa-adriana-12', this)">Villa Adriana 12 (Makarska)</button>
+        <button class="pill-btn" onclick="selectObject('apt-marina-04', this)">Apartment Marina 04 (Split)</button>
+        <button class="pill-btn" onclick="selectObject('casa-oliva-08', this)">Casa Oliva 08 (Zadar)</button>
+      </div>
+      <div class="qr-bar" id="qr-preview">
+        📱 <strong>QR-Code Direktlink für dieses Apartment:</strong> <span id="qr-url"></span>
+      </div>
+    </div>
+
+    <!-- 3. Fragen & Sprachausgabe -->
+    <div class="card">
+      <div class="section-title" id="ui-ask-title">3. Suchwort antippen, eingeben oder einsprechen</div>
+      <div class="chips" id="suggestion-chips"></div>
+
+      <div class="search-box">
+        <input type="text" id="query-input" placeholder="z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage..." onkeydown="if(event.key==='Enter') askAssistant()" />
+        <button class="btn-mic" id="mic-btn" onclick="startVoiceInput()">🎤 <span id="ui-mic-label">Sprechen</span></button>
+        <button class="btn-primary" id="ask-btn" onclick="askAssistant()">🔍 <span id="ui-ask-label">Fragen</span></button>
+      </div>
+      <div class="status-badge" id="status-text">Bereit – Ebene 1 (objekte.csv) &amp; Ebene 2 (Agentur-Wissen) geladen.</div>
+
+      <div class="answer-box">
+        <p class="answer-text" id="answer-text">
+          Willkommen bei Adria Travel! Wählen Sie oben ein Apartment (wie beim Scannen des QR-Codes) und fragen Sie nach WLAN, Schlüsselbox, Pool, Check-out oder Ausflügen.
+        </p>
+        <div class="audio-controls">
+          <button class="btn-audio" onclick="speakAnswer()">🔊 <span id="ui-replay">Antwort vorlesen</span></button>
+          <button class="btn-audio" onclick="stopSpeaking()">🔇 <span id="ui-mute">Ton stoppen</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Upselling-Bereich für die Tourismus-Agentur -->
+    <div class="card">
+      <div class="section-title" id="ui-upsell-title">4. Zusatzservices &amp; Provisionen der Agentur (Upselling)</div>
+      <div class="upsell-grid">
+        <button class="upsell-btn" onclick="selectSuggestion('Welche Bootstouren bietet die Agentur an?')">🚤 Bootstour Blaue Lagune &amp; Inseln</button>
+        <button class="upsell-btn" onclick="selectSuggestion('Wie buche ich einen Flughafentransfer?')">🚕 Flughafentransfer Split / Zadar</button>
+        <button class="upsell-btn" onclick="selectSuggestion('Notfallnummer der Agentur und Arzt')">🩺 24/7 Agentur-Hotline &amp; Arzt</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentLang = "de";
+    let currentObjectId = "villa-adriana-12";
+    let lastAnswer = document.getElementById("answer-text").innerText;
+    let isRequestRunning = false;
+    let activeRequestId = 0;
+
+    const UI_TEXTS = {
+      de: {
+        subtitle: "Objekt-Infos (CSV/Excel) & Agentur-Handbuch per Stimme und Text",
+        langTitle: "1. Sprache wählen",
+        objTitle: "2. Apartment / Villa wählen (simuliert QR-Code-Scan im Objekt)",
+        askTitle: "3. Suchwort antippen, eingeben oder einsprechen",
+        upsellTitle: "4. Zusatzservices & Provisionen der Agentur (Upselling)",
+        placeholder: "z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage...",
+        mic: "Sprechen",
+        ask: "Fragen",
+        replay: "Antwort vorlesen",
+        mute: "Ton stoppen",
+        welcome: "Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.",
+        searching: "Durchsuche Objekt-CSV und Agentur-Handbuch...",
+        speechCode: "de-DE",
+        suggestions: ["WLAN Passwort", "Schlüsselbox & Zugang", "Parkplatz", "Pool & Ausstattung", "Klimaanlage", "Check-out", "Mülltrennung"]
+      },
+      hr: {
+        subtitle: "Podaci objekta (CSV/Excel) i priručnik agencije glasom i tekstom",
+        langTitle: "1. Odaberite jezik",
+        objTitle: "2. Odaberite apartman / vilu (simulira skeniranje QR koda)",
+        askTitle: "3. Dodirnite pojam, upišite ili izgovorite pitanje",
+        upsellTitle: "4. Dodatne usluge i izleti agencije (Upselling)",
+        placeholder: "npr. Wi-Fi lozinka, šifra za ključ, parking, check-out...",
+        mic: "Govori",
+        ask: "Pitaj",
+        replay: "Pročitaj odgovor",
+        mute: "Zaustavi zvuk",
+        welcome: "Dobrodošli u Adria Travel! Pitajte za Wi-Fi lozinku, sef za ključeve, parking, klimu ili check-out.",
+        searching: "Pretražujem podatke objekta i priručnik agencije...",
+        speechCode: "hr-HR",
+        suggestions: ["Wi-Fi lozinka", "Šifra za ključeve", "Parking", "Bazen i oprema", "Klima uređaj", "Check-out", "Odvajanje otpada"]
+      },
+      en: {
+        subtitle: "Property details (CSV/Excel) & agency manual via voice and text",
+        langTitle: "1. Choose language",
+        objTitle: "2. Select apartment / villa (simulates QR code scan)",
+        askTitle: "3. Tap a keyword, type or speak your question",
+        upsellTitle: "4. Agency add-on services & tours (Upselling)",
+        placeholder: "e.g. Wi-Fi password, key box, parking, check-out...",
+        mic: "Speak",
+        ask: "Ask",
+        replay: "Read aloud",
+        mute: "Stop audio",
+        welcome: "Welcome to Adria Travel! Ask for Wi-Fi password, key box code, parking, air conditioning or check-out.",
+        searching: "Searching property CSV and agency manual...",
+        speechCode: "en-US",
+        suggestions: ["Wi-Fi password", "Key box code", "Parking", "Pool & amenities", "Air conditioning", "Check-out", "Recycling"]
+      },
+      it: {
+        subtitle: "Dati dell'alloggio (CSV/Excel) e manuale dell'agenzia con voce e testo",
+        langTitle: "1. Scegli la lingua",
+        objTitle: "2. Seleziona appartamento / villa (simula scansione QR)",
+        askTitle: "3. Tocca una parola chiave, scrivi o parla",
+        upsellTitle: "4. Servizi extra ed escursioni dell'agenzia",
+        placeholder: "es. password Wi-Fi, cassetta chiavi, parcheggio, check-out...",
+        mic: "Parla",
+        ask: "Chiedi",
+        replay: "Leggi risposta",
+        mute: "Ferma audio",
+        welcome: "Benvenuti in Adria Travel! Chiedi password Wi-Fi, codice chiavi, parcheggio, aria condizionata o check-out.",
+        searching: "Ricerca nei dati dell'alloggio e nel manuale...",
+        speechCode: "it-IT",
+        suggestions: ["Password Wi-Fi", "Cassetta chiavi", "Parcheggio", "Piscina e dotazioni", "Aria condizionata", "Check-out", "Raccolta rifiuti"]
+      }
+    };
+
+    function updateQrPreview() {
+      const baseUrl = window.location.origin || "https://ihre-agentur-demo.onrender.com";
+      document.getElementById("qr-url").innerText = `${baseUrl}/?haus=${encodeURIComponent(currentObjectId)}`;
+    }
+
+    function renderSuggestions() {
+      const container = document.getElementById("suggestion-chips");
+      const list = UI_TEXTS[currentLang].suggestions;
+      container.innerHTML = list.map(word =>
+        `<button class="chip" onclick="selectSuggestion('${word}')">${word}</button>`
+      ).join("");
+      document.getElementById("query-input").placeholder = UI_TEXTS[currentLang].placeholder;
+    }
+
+    function selectSuggestion(word) {
+      document.getElementById("query-input").value = word;
+      askAssistant();
+    }
+
+    function setLang(lang, btn) {
+      stopSpeaking();
+      currentLang = lang;
+      document.querySelectorAll(".lang-grid .pill-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      const t = UI_TEXTS[lang];
+      document.getElementById("ui-subtitle").innerText = t.subtitle;
+      document.getElementById("ui-lang-title").innerText = t.langTitle;
+      document.getElementById("ui-obj-title").innerText = t.objTitle;
+      document.getElementById("ui-ask-title").innerText = t.askTitle;
+      document.getElementById("ui-upsell-title").innerText = t.upsellTitle;
+      document.getElementById("ui-mic-label").innerText = t.mic;
+      document.getElementById("ui-ask-label").innerText = t.ask;
+      document.getElementById("ui-replay").innerText = t.replay;
+      document.getElementById("ui-mute").innerText = t.mute;
+      document.getElementById("answer-text").innerText = t.welcome;
+      lastAnswer = t.welcome;
+      renderSuggestions();
+    }
+
+    function selectObject(objectId, btn) {
+      stopSpeaking();
+      currentObjectId = objectId;
+      document.querySelectorAll(".object-grid .pill-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      updateQrPreview();
+    }
+
+    async function askAssistant() {
+      if (isRequestRunning) return;
+      const input = document.getElementById("query-input");
+      const query = input.value.trim();
+      if (!query) return;
+
+      stopSpeaking();
+      isRequestRunning = true;
+      const reqId = ++activeRequestId;
+      const askBtn = document.getElementById("ask-btn");
+      askBtn.disabled = true;
+      document.getElementById("status-text").innerText = UI_TEXTS[currentLang].searching;
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: query,
+            lang: currentLang,
+            object_id: currentObjectId
+          })
+        });
+        const data = await res.json();
+        if (reqId !== activeRequestId) return;
+
+        lastAnswer = data.answer || "";
+        document.getElementById("answer-text").innerText = lastAnswer;
+        document.getElementById("status-text").innerText = `Objekt: ${data.object_name} • Quelle: ${data.source}`;
+        speakAnswer();
+      } catch (err) {
+        if (reqId === activeRequestId) {
+          document.getElementById("status-text").innerText = "Verbindungsfehler zum Server.";
+        }
+      } finally {
+        isRequestRunning = false;
+        askBtn.disabled = false;
+      }
+    }
+
+    function speakAnswer() {
+      if (!("speechSynthesis" in window) || !lastAnswer) return;
+      window.speechSynthesis.cancel();
+      setTimeout(() => {
+        const utterance = new SpeechSynthesisUtterance(lastAnswer);
+        utterance.lang = UI_TEXTS[currentLang].speechCode;
+        utterance.rate = 0.96;
+        window.speechSynthesis.speak(utterance);
+      }, 60);
+    }
+
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Spracheingabe wird von diesem Browser nicht unterstützt.");
+        return;
+      }
+      stopSpeaking();
+      const recognition = new SpeechRecognition();
+      recognition.lang = UI_TEXTS[currentLang].speechCode;
+      recognition.interimResults = false;
+
+      const micBtn = document.getElementById("mic-btn");
+      micBtn.classList.add("listening");
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("query-input").value = transcript;
+        micBtn.classList.remove("listening");
+        askAssistant();
+      };
+      recognition.onerror = () => micBtn.classList.remove("listening");
+      recognition.onend = () => micBtn.classList.remove("listening");
+      recognition.start();
+    }
+
+    // URL-Parameter ?haus=... beim Laden auswerten (QR-Code-Funktion)
+    const params = new URLSearchParams(window.location.search);
+    const hausParam = params.get("haus");
+    if (hausParam) {
+      currentObjectId = hausParam;
+      document.querySelectorAll(".object-grid .pill-btn").forEach(btn => {
+        if (btn.getAttribute("onclick").includes(hausParam)) {
+          btn.classList.add("active");
+        } else {
+          btn.classList.remove("active");
+        }
+      });
+    }
+
+    renderSuggestions();
+    updateQrPreview();
+  </script>
+</body>
+</html>
