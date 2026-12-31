@@ -215,6 +215,10 @@
         <button class="pill-btn" onclick="setLang('hr', this)">🇭🇷 Hrvatski</button>
         <button class="pill-btn" onclick="setLang('en', this)">🇬🇧 English</button>
         <button class="pill-btn" onclick="setLang('it', this)">🇮🇹 Italiano</button>
+        <button class="pill-btn" onclick="setLang('cs', this)">🇨🇿 Čeština</button>
+        <button class="pill-btn" onclick="setLang('sk', this)">🇸🇰 Slovenčina</button>
+        <button class="pill-btn" onclick="setLang('pl', this)">🇵🇱 Polski</button>
+        <button class="pill-btn" onclick="setLang('hu', this)">🇭🇺 Magyar</button>
       </div>
     </div>
 
@@ -222,11 +226,11 @@
       <div class="section-title" id="ui-obj-title">2. Apartment / Villa wählen (Agentur-Ansicht)</div>
       <div class="object-grid" id="object-grid"></div>
       <div class="object-details" id="object-details">
-        <strong style="color:var(--navy);">📋 Geladene Daten aus objekte.csv (intern):</strong>
+        <strong style="color:var(--navy);" id="ui-csv-label">📋 Geladene Daten aus objekte.csv (intern):</strong>
         <div class="object-details-grid" id="object-details-grid"></div>
       </div>
       <div class="qr-bar" id="qr-preview">
-        📱 <strong>QR-Code Direktlink für dieses Apartment:</strong> <span id="qr-url"></span>
+        📱 <strong id="ui-qr-label">QR-Code Direktlink für dieses Apartment:</strong> <span id="qr-url"></span>
       </div>
     </div>
 
@@ -253,11 +257,7 @@
 
     <div class="card">
       <div class="section-title" id="ui-upsell-title">3. Zusatzservices &amp; Ausflüge der Agentur</div>
-      <div class="upsell-grid">
-        <button class="upsell-btn" onclick="selectSuggestion('Welche Bootstouren bietet die Agentur an?')">🚤 Bootstour Blaue Lagune &amp; Inseln</button>
-        <button class="upsell-btn" onclick="selectSuggestion('Wie buche ich einen Flughafentransfer?')">🚕 Flughafentransfer Split / Zadar</button>
-        <button class="upsell-btn" onclick="selectSuggestion('Notfallnummer der Agentur und Arzt')">🩺 24/7 Agentur-Hotline &amp; Arzt</button>
-      </div>
+      <div class="upsell-grid" id="upsell-grid"></div>
     </div>
   </div>
 
@@ -278,10 +278,278 @@
     let resumeTimer = null;
 
     const UI_TEXTS = {
-      de: { subtitle: "Objekt-Infos & Agentur-Handbuch per Stimme und Text", langTitle: "1. Sprache wählen", objTitle: "2. Apartment / Villa wählen (Agentur-Ansicht)", askTitleGuest: "2. Suchwort antippen, eingeben oder einsprechen", askTitleAgency: "3. Suchwort antippen, eingeben oder einsprechen", upsellTitleGuest: "3. Zusatzservices & Ausflüge der Agentur", upsellTitleAgency: "4. Zusatzservices & Provisionen der Agentur (Upselling)", placeholder: "z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage...", mic: "Sprechen", micStop: "Stopp", ask: "Fragen", replay: "Antwort vorlesen", mute: "Ton stoppen", welcome: "Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.", searching: "Suche passende Antwort...", speechCode: "de-DE", suggestions: ["WLAN Passwort", "Schlüsselbox & Zugang", "Parkplatz", "Pool & Ausstattung", "Klimaanlage", "Check-out", "Mülltrennung"] },
-      hr: { subtitle: "Podaci objekta i priručnik agencije glasom i tekstom", langTitle: "1. Odaberite jezik", objTitle: "2. Odaberite apartman / vilu (Agencija)", askTitleGuest: "2. Dodirnite pojam, upišite ili izgovorite pitanje", askTitleAgency: "3. Dodirnite pojam, upišite ili izgovorite pitanje", upsellTitleGuest: "3. Dodatne usluge i izleti agencije", upsellTitleAgency: "4. Dodatne usluge i izleti agencije (Upselling)", placeholder: "npr. Wi-Fi lozinka, šifra za ključ, parking, check-out...", mic: "Govori", micStop: "Stani", ask: "Pitaj", replay: "Pročitaj odgovor", mute: "Zaustavi zvuk", welcome: "Dobrodošli u Adria Travel! Pitajte za Wi-Fi lozinku, sef za ključeve, parking, klimu ili check-out.", searching: "Tražim odgovor...", speechCode: "hr-HR", suggestions: ["Wi-Fi lozinka", "Šifra za ključeve", "Parking", "Bazen i oprema", "Klima uređaj", "Check-out", "Odvajanje otpada"] },
-      en: { subtitle: "Property details & agency manual via voice and text", langTitle: "1. Choose language", objTitle: "2. Select apartment / villa (Agency view)", askTitleGuest: "2. Tap a keyword, type or speak your question", askTitleAgency: "3. Tap a keyword, type or speak your question", upsellTitleGuest: "3. Agency add-on services & tours", upsellTitleAgency: "4. Agency add-on services & tours (Upselling)", placeholder: "e.g. Wi-Fi password, key box, parking, check-out...", mic: "Speak", micStop: "Stop", ask: "Ask", replay: "Read aloud", mute: "Stop audio", welcome: "Welcome to Adria Travel! Ask for Wi-Fi password, key box code, parking, air conditioning or check-out.", searching: "Searching for answer...", speechCode: "en-US", suggestions: ["Wi-Fi password", "Key box code", "Parking", "Pool & amenities", "Air conditioning", "Check-out", "Recycling"] },
-      it: { subtitle: "Dati dell'alloggio e manuale dell'agenzia con voce e testo", langTitle: "1. Scegli la lingua", objTitle: "2. Seleziona appartamento / villa (Agenzia)", askTitleGuest: "2. Tocca una parola chiave, scrivi o parla", askTitleAgency: "3. Tocca una parola chiave, scrivi o parla", upsellTitleGuest: "3. Servizi extra ed escursioni dell'agenzia", upsellTitleAgency: "4. Servizi extra ed escursioni dell'agenzia", placeholder: "es. password Wi-Fi, cassetta chiavi, parcheggio, check-out...", mic: "Parla", micStop: "Stop", ask: "Chiedi", replay: "Leggi risposta", mute: "Ferma audio", welcome: "Benvenuti in Adria Travel! Chiedi password Wi-Fi, codice chiavi, parcheggio, aria condizionata o check-out.", searching: "Ricerca risposta...", speechCode: "it-IT", suggestions: ["Password Wi-Fi", "Cassetta chiavi", "Parcheggio", "Piscina e dotazioni", "Aria condizionata", "Check-out", "Raccolta rifiuti"] }
+      de: {
+        badgeGuest: "ADRIA TRAVEL • IHR DIGITALER GÄSTE-CONCIERGE",
+        badgeAgency: "ADRIA TRAVEL • DIGITALER GÄSTE-CONCIERGE",
+        headerAgency: "🏡 Adria Travel – Digitaler Gäste-Concierge",
+        subtitle: "Objekt-Infos & Agentur-Handbuch per Stimme und Text",
+        langTitle: "1. Sprache wählen",
+        objTitle: "2. Apartment / Villa wählen (Agentur-Ansicht)",
+        csvLabel: "📋 Geladene Daten aus objekte.csv (intern):",
+        qrLabel: "QR-Code Direktlink für dieses Apartment:",
+        askTitleGuest: "2. Suchwort antippen, eingeben oder einsprechen",
+        askTitleAgency: "3. Suchwort antippen, eingeben oder einsprechen",
+        upsellTitleGuest: "3. Zusatzservices & Ausflüge der Agentur",
+        upsellTitleAgency: "4. Zusatzservices & Provisionen der Agentur (Upselling)",
+        placeholder: "z. B. WLAN Passwort, Schlüsselbox, Check-out, Klimaanlage...",
+        mic: "Sprechen",
+        micStop: "Stopp",
+        ask: "Fragen",
+        replay: "Antwort vorlesen",
+        mute: "Ton stoppen",
+        welcome: "Willkommen bei Adria Travel! Fragen Sie nach WLAN, Schlüsselbox, Parkplatz, Klimaanlage oder Check-out.",
+        searching: "Suche passende Antwort...",
+        readyGuest: "Bereit für",
+        readyAgency: "Agentur-Modus – Objekte geladen:",
+        notFound: "Hinweis: Apartment nicht gefunden.",
+        connError: "Verbindungsfehler beim Laden der Daten.",
+        askError: "Verbindungsfehler zum Server.",
+        speechCode: "de-DE",
+        suggestions: ["WLAN Passwort", "Schlüsselbox & Zugang", "Parkplatz", "Pool & Ausstattung", "Klimaanlage", "Check-out", "Mülltrennung"],
+        upsell: [
+          { label: "🚤 Bootstour Blaue Lagune & Inseln", query: "Welche Bootstouren bietet die Agentur an?" },
+          { label: "🚕 Flughafentransfer Split / Zadar", query: "Wie buche ich einen Flughafentransfer?" },
+          { label: "🩺 24/7 Agentur-Hotline & Arzt", query: "Notfallnummer der Agentur und Arzt" }
+        ]
+      },
+      hr: {
+        badgeGuest: "ADRIA TRAVEL • VAŠ DIGITALNI GOSTINJSKI CONCIERGE",
+        badgeAgency: "ADRIA TRAVEL • DIGITALNI GOSTINJSKI CONCIERGE",
+        headerAgency: "🏡 Adria Travel – Digitalni gostinjski concierge",
+        subtitle: "Podaci objekta i priručnik agencije glasom i tekstom",
+        langTitle: "1. Odaberite jezik",
+        objTitle: "2. Odaberite apartman / vilu (Agencija)",
+        csvLabel: "📋 Učitani podaci iz objekte.csv (interno):",
+        qrLabel: "Izravna QR poveznica za ovaj apartman:",
+        askTitleGuest: "2. Dodirnite pojam, upišite ili izgovorite pitanje",
+        askTitleAgency: "3. Dodirnite pojam, upišite ili izgovorite pitanje",
+        upsellTitleGuest: "3. Dodatne usluge i izleti agencije",
+        upsellTitleAgency: "4. Dodatne usluge i izleti agencije (Upselling)",
+        placeholder: "npr. Wi-Fi lozinka, šifra za ključ, parking, check-out...",
+        mic: "Govori",
+        micStop: "Stani",
+        ask: "Pitaj",
+        replay: "Pročitaj odgovor",
+        mute: "Zaustavi zvuk",
+        welcome: "Dobrodošli u Adria Travel! Pitajte za Wi-Fi lozinku, sef za ključeve, parking, klimu ili check-out.",
+        searching: "Tražim odgovor...",
+        readyGuest: "Spremno za",
+        readyAgency: "Način agencije – učitani objekti:",
+        notFound: "Napomena: Apartman nije pronađen.",
+        connError: "Greška veze pri učitavanju podataka.",
+        askError: "Greška veze sa poslužiteljem.",
+        speechCode: "hr-HR",
+        suggestions: ["Wi-Fi lozinka", "Šifra za ključeve", "Parking", "Bazen i oprema", "Klima uređaj", "Check-out", "Odvajanje otpada"],
+        upsell: [
+          { label: "🚤 Izlet brodom Plava laguna i otoci", query: "Koje izlete brodom nudi agencija?" },
+          { label: "🚕 Transfer iz zračne luke Split / Zadar", query: "Kako mogu rezervirati transfer iz zračne luke?" },
+          { label: "🩺 24/7 Dežurni telefon i liječnik", query: "Broj za hitne slučajeve agencije i liječnik" }
+        ]
+      },
+      en: {
+        badgeGuest: "ADRIA TRAVEL • YOUR DIGITAL GUEST CONCIERGE",
+        badgeAgency: "ADRIA TRAVEL • DIGITAL GUEST CONCIERGE",
+        headerAgency: "🏡 Adria Travel – Digital Guest Concierge",
+        subtitle: "Property details & agency manual via voice and text",
+        langTitle: "1. Choose language",
+        objTitle: "2. Select apartment / villa (Agency view)",
+        csvLabel: "📋 Loaded data from objekte.csv (internal):",
+        qrLabel: "Direct QR code link for this apartment:",
+        askTitleGuest: "2. Tap a keyword, type or speak your question",
+        askTitleAgency: "3. Tap a keyword, type or speak your question",
+        upsellTitleGuest: "3. Agency add-on services & tours",
+        upsellTitleAgency: "4. Agency add-on services & tours (Upselling)",
+        placeholder: "e.g. Wi-Fi password, key box, parking, check-out...",
+        mic: "Speak",
+        micStop: "Stop",
+        ask: "Ask",
+        replay: "Read aloud",
+        mute: "Stop audio",
+        welcome: "Welcome to Adria Travel! Ask for Wi-Fi password, key box code, parking, air conditioning or check-out.",
+        searching: "Searching for answer...",
+        readyGuest: "Ready for",
+        readyAgency: "Agency mode – loaded properties:",
+        notFound: "Note: Apartment not found.",
+        connError: "Connection error while loading data.",
+        askError: "Connection error to server.",
+        speechCode: "en-US",
+        suggestions: ["Wi-Fi password", "Key box code", "Parking", "Pool & amenities", "Air conditioning", "Check-out", "Recycling"],
+        upsell: [
+          { label: "🚤 Blue Lagoon & Islands boat tour", query: "Which boat tours does the agency offer?" },
+          { label: "🚕 Airport transfer Split / Zadar", query: "How do I book an airport transfer?" },
+          { label: "🩺 24/7 Agency hotline & doctor", query: "Agency emergency number and doctor" }
+        ]
+      },
+      it: {
+        badgeGuest: "ADRIA TRAVEL • IL TUO CONCIERGE DIGITALE",
+        badgeAgency: "ADRIA TRAVEL • CONCIERGE DIGITALE PER OSPITI",
+        headerAgency: "🏡 Adria Travel – Concierge digitale per ospiti",
+        subtitle: "Dati dell'alloggio e manuale dell'agenzia con voce e testo",
+        langTitle: "1. Scegli la lingua",
+        objTitle: "2. Seleziona appartamento / villa (Agenzia)",
+        csvLabel: "📋 Dati caricati da objekte.csv (interno):",
+        qrLabel: "Link diretto QR code per questo appartamento:",
+        askTitleGuest: "2. Tocca una parola chiave, scrivi o parla",
+        askTitleAgency: "3. Tocca una parola chiave, scrivi o parla",
+        upsellTitleGuest: "3. Servizi extra ed escursioni dell'agenzia",
+        upsellTitleAgency: "4. Servizi extra ed escursioni dell'agenzia",
+        placeholder: "es. password Wi-Fi, cassetta chiavi, parcheggio, check-out...",
+        mic: "Parla",
+        micStop: "Stop",
+        ask: "Chiedi",
+        replay: "Leggi risposta",
+        mute: "Ferma audio",
+        welcome: "Benvenuti in Adria Travel! Chiedi password Wi-Fi, codice chiavi, parcheggio, aria condizionata o check-out.",
+        searching: "Ricerca risposta...",
+        readyGuest: "Pronto per",
+        readyAgency: "Modalità agenzia – alloggi caricati:",
+        notFound: "Nota: appartamento non trovato.",
+        connError: "Errore di connessione durante il caricamento.",
+        askError: "Errore di connessione al server.",
+        speechCode: "it-IT",
+        suggestions: ["Password Wi-Fi", "Cassetta chiavi", "Parcheggio", "Piscina e dotazioni", "Aria condizionata", "Check-out", "Raccolta rifiuti"],
+        upsell: [
+          { label: "🚤 Tour in barca Laguna Blu e isole", query: "Quali tour in barca offre l'agenzia?" },
+          { label: "🚕 Transfer aeroporto Spalato / Zara", query: "Come prenoto un transfer dall'aeroporto?" },
+          { label: "🩺 Hotline agenzia 24/7 e medico", query: "Numero di emergenza dell'agenzia e medico" }
+        ]
+      },
+      cs: {
+        badgeGuest: "ADRIA TRAVEL • VÁŠ DIGITÁLNÍ CONCIERGE",
+        badgeAgency: "ADRIA TRAVEL • DIGITÁLNÍ CONCIERGE PRO HOSTY",
+        headerAgency: "🏡 Adria Travel – Digitální concierge pro hosty",
+        subtitle: "Informace o ubytování a příručka agentury hlasem i textem",
+        langTitle: "1. Vyberte jazyk",
+        objTitle: "2. Vyberte apartmán / vilu (Agentura)",
+        csvLabel: "📋 Načtená data z objekte.csv (interní):",
+        qrLabel: "Přímý QR odkaz pro tento apartmán:",
+        askTitleGuest: "2. Klepněte na pojem, napište nebo nadiktujte dotaz",
+        askTitleAgency: "3. Klepněte na pojem, napište nebo nadiktujte dotaz",
+        upsellTitleGuest: "3. Doplňkové služby a výlety agentury",
+        upsellTitleAgency: "4. Doplňkové služby a výlety agentury (Upselling)",
+        placeholder: "např. heslo k Wi-Fi, schránka na klíče, parkování, check-out...",
+        mic: "Mluvit",
+        micStop: "Stop",
+        ask: "Zeptat se",
+        replay: "Přečíst odpověď",
+        mute: "Zastavit zvuk",
+        welcome: "Vítejte v Adria Travel! Zeptejte se na heslo k Wi-Fi, schránku na klíče, parkování, klimatizaci nebo check-out.",
+        searching: "Hledám odpověď...",
+        readyGuest: "Připraveno pro",
+        readyAgency: "Režim agentury – načtené objekty:",
+        notFound: "Upozornění: Apartmán nebyl nalezen.",
+        connError: "Chyba připojení při načítání dat.",
+        askError: "Chyba připojení k serveru.",
+        speechCode: "cs-CZ",
+        suggestions: ["Heslo k Wi-Fi", "Schránka na klíče", "Parkování", "Bazén a vybavení", "Klimatizace", "Check-out", "Třídění odpadu"],
+        upsell: [
+          { label: "🚤 Výlet lodí Modrá laguna a ostrovy", query: "Jaké výlety lodí agentura nabízí?" },
+          { label: "🚕 Transfer z letiště Split / Zadar", query: "Jak si objednám transfer z letiště?" },
+          { label: "🩺 24/7 Nouzová linka a lékař", query: "Nouzové číslo agentury a lékař" }
+        ]
+      },
+      sk: {
+        badgeGuest: "ADRIA TRAVEL • VÁŠ DIGITÁLNY CONCIERGE",
+        badgeAgency: "ADRIA TRAVEL • DIGITÁLNY CONCIERGE PRE HOSTÍ",
+        headerAgency: "🏡 Adria Travel – Digitálny concierge pre hostí",
+        subtitle: "Informácie o ubytovaní a príručka agentúry hlasom aj textom",
+        langTitle: "1. Vyberte jazyk",
+        objTitle: "2. Vyberte apartmán / vilu (Agentúra)",
+        csvLabel: "📋 Načítané údaje z objekte.csv (interné):",
+        qrLabel: "Priamy QR odkaz pre tento apartmán:",
+        askTitleGuest: "2. Ťuknite na pojem, napíšte alebo nadiktujte otázku",
+        askTitleAgency: "3. Ťuknite na pojem, napíšte alebo nadiktujte otázku",
+        upsellTitleGuest: "3. Doplnkové služby a výlety agentúry",
+        upsellTitleAgency: "4. Doplnkové služby a výlety agentúry (Upselling)",
+        placeholder: "napr. heslo na Wi-Fi, schránka na kľúče, parkovanie, check-out...",
+        mic: "Hovoriť",
+        micStop: "Stop",
+        ask: "Opýtať sa",
+        replay: "Prečítať odpoveď",
+        mute: "Zastaviť zvuk",
+        welcome: "Vitajte v Adria Travel! Opýtajte sa na heslo na Wi-Fi, schránku na kľúče, parkovanie, klimatizáciu alebo check-out.",
+        searching: "Hľadám odpoveď...",
+        readyGuest: "Pripravené pre",
+        readyAgency: "Režim agentúry – načítané objekty:",
+        notFound: "Upozornenie: Apartmán nebol nájdený.",
+        connError: "Chyba pripojenia pri načítaní údajov.",
+        askError: "Chyba pripojenia k serveru.",
+        speechCode: "sk-SK",
+        suggestions: ["Heslo na Wi-Fi", "Schránka na kľúče", "Parkovanie", "Bazén a vybavenie", "Klimatizácia", "Check-out", "Triedenie odpadu"],
+        upsell: [
+          { label: "🚤 Výlet loďou Modrá lagúna a ostrovy", query: "Aké výlety loďou agentúra ponúka?" },
+          { label: "🚕 Transfer z letiska Split / Zadar", query: "Ako si rezervujem transfer z letiska?" },
+          { label: "🩺 24/7 Núdzová linka a lekár", query: "Núdzové číslo agentúry a lekár" }
+        ]
+      },
+      pl: {
+        badgeGuest: "ADRIA TRAVEL • TWÓJ CYFROWY CONCIERGE",
+        badgeAgency: "ADRIA TRAVEL • CYFROWY CONCIERGE DLA GOŚCI",
+        headerAgency: "🏡 Adria Travel – Cyfrowy concierge dla gości",
+        subtitle: "Informacje o obiekcie i poradnik agencji głosem i tekstem",
+        langTitle: "1. Wybierz język",
+        objTitle: "2. Wybierz apartament / willę (Agencja)",
+        csvLabel: "📋 Dane wczytane z objekte.csv (wewnętrzne):",
+        qrLabel: "Bezpośredni link QR dla tego apartamentu:",
+        askTitleGuest: "2. Kliknij hasło, wpisz lub wypowiedz pytanie",
+        askTitleAgency: "3. Kliknij hasło, wpisz lub wypowiedz pytanie",
+        upsellTitleGuest: "3. Usługi dodatkowe i wycieczki agencji",
+        upsellTitleAgency: "4. Usługi dodatkowe i wycieczki agencji (Upselling)",
+        placeholder: "np. hasło Wi-Fi, skrzynka na klucze, parking, check-out...",
+        mic: "Mów",
+        micStop: "Stop",
+        ask: "Zapytaj",
+        replay: "Przeczytaj odpowiedź",
+        mute: "Zatrzymaj dźwięk",
+        welcome: "Witamy w Adria Travel! Zapytaj o hasło Wi-Fi, skrzynkę na klucze, parking, klimatyzację lub check-out.",
+        searching: "Szukam odpowiedzi...",
+        readyGuest: "Gotowe dla",
+        readyAgency: "Tryb agencji – wczytane obiekty:",
+        notFound: "Uwaga: Nie znaleziono apartamentu.",
+        connError: "Błąd połączenia podczas ładowania danych.",
+        askError: "Błąd połączenia z serwerem.",
+        speechCode: "pl-PL",
+        suggestions: ["Hasło Wi-Fi", "Skrzynka na klucze", "Parking", "Basen i wyposażenie", "Klimatyzacja", "Check-out", "Segregacja śmieci"],
+        upsell: [
+          { label: "🚤 Rejs Błękitna Laguna i wyspy", query: "Jakie rejsy łodzią oferuje agencja?" },
+          { label: "🚕 Transfer z lotniska Split / Zadar", query: "Jak zarezerwować transfer z lotniska?" },
+          { label: "🩺 Infolinia agencji 24/7 i lekarz", query: "Numer alarmowy agencji i lekarz" }
+        ]
+      },
+      hu: {
+        badgeGuest: "ADRIA TRAVEL • AZ ÖN DIGITÁLIS CONCIERGE-JE",
+        badgeAgency: "ADRIA TRAVEL • DIGITÁLIS VENDÉG-CONCIERGE",
+        headerAgency: "🏡 Adria Travel – Digitális vendég-concierge",
+        subtitle: "Szállásinformációk és ügynökségi kézikönyv hanggal és szöveggel",
+        langTitle: "1. Válasszon nyelvet",
+        objTitle: "2. Válasszon apartmant / villát (Ügynökség)",
+        csvLabel: "📋 Betöltött adatok az objekte.csv fájlból (belső):",
+        qrLabel: "Közvetlen QR-link ehhez az apartmanhoz:",
+        askTitleGuest: "2. Érintsen meg egy kulcsszót, írjon vagy beszéljen",
+        askTitleAgency: "3. Érintsen meg egy kulcsszót, írjon vagy beszéljen",
+        upsellTitleGuest: "3. Az ügynökség kiegészítő szolgáltatásai és kirándulásai",
+        upsellTitleAgency: "4. Az ügynökség kiegészítő szolgáltatásai (Upselling)",
+        placeholder: "pl. Wi-Fi jelszó, kulcsszéf, parkoló, kijelentkezés...",
+        mic: "Beszéljen",
+        micStop: "Stop",
+        ask: "Kérdezzen",
+        replay: "Válasz felolvasása",
+        mute: "Hang leállítása",
+        welcome: "Üdvözöljük az Adria Travelnél! Kérdezzen a Wi-Fi jelszóról, kulcsszéfről, parkolóról, klímáról vagy kijelentkezésről.",
+        searching: "Válasz keresése...",
+        readyGuest: "Készen áll:",
+        readyAgency: "Ügynökségi mód – betöltött szállások:",
+        notFound: "Megjegyzés: Az apartman nem található.",
+        connError: "Kapcsolódási hiba az adatok betöltésekor.",
+        askError: "Kapcsolódási hiba a szerverhez.",
+        speechCode: "hu-HU",
+        suggestions: ["Wi-Fi jelszó", "Kulcsszéf és belépés", "Parkoló", "Medence és felszereltség", "Légkondicionáló", "Kijelentkezés", "Szelektív hulladékgyűjtés"],
+        upsell: [
+          { label: "🚤 Hajókirándulás Kék lagúna és szigetek", query: "Milyen hajókirándulásokat kínál az ügynökség?" },
+          { label: "🚕 Reptéri transzfer Split / Zadar", query: "Hogyan foglalhatok reptéri transzfert?" },
+          { label: "🩺 24/7 Ügynökségi segélyvonal és orvos", query: "Az ügynökség sürgősségi száma és orvos" }
+        ]
+      }
     };
 
     function refreshVoices() {
@@ -330,12 +598,31 @@
       document.getElementById("ui-mic-label").innerText = isListening ? t.micStop : t.mic;
     }
 
+    function renderUpsell() {
+      const container = document.getElementById("upsell-grid");
+      const items = UI_TEXTS[currentLang].upsell || [];
+      container.innerHTML = items.map(item =>
+        `<button class="upsell-btn" onclick="selectSuggestion('${escapeHtml(item.query).replace(/'/g, "&#39;")}')">${escapeHtml(item.label)}</button>`
+      ).join("");
+    }
+
+    function updateHeaderAndBadge() {
+      const t = UI_TEXTS[currentLang];
+      document.getElementById("ui-badge").innerText = isGuestMode ? t.badgeGuest : t.badgeAgency;
+      if (isGuestMode && currentObjectName) {
+        document.getElementById("ui-header-title").innerText = `🏡 ${currentObjectName}`;
+      } else {
+        document.getElementById("ui-header-title").innerText = t.headerAgency;
+      }
+    }
+
     async function loadObjectsFromServer() {
       const params = new URLSearchParams(window.location.search);
       const hausParam = (params.get("haus") || "").trim();
       const agencyCard = document.getElementById("agency-object-card");
       const grid = document.getElementById("object-grid");
       const statusEl = document.getElementById("status-text");
+      const t = UI_TEXTS[currentLang];
 
       isGuestMode = hausParam.length > 0;
       agencyCard.style.display = isGuestMode ? "none" : "block";
@@ -347,17 +634,17 @@
         const data = await res.json();
         allObjects = Array.isArray(data.objects) ? data.objects : [];
         if (!allObjects.length) {
-          statusEl.innerText = "Hinweis: Apartment nicht gefunden.";
+          statusEl.innerText = t.notFound;
           return;
         }
         const selected = allObjects[0];
         currentObjectId = selected.id;
         currentObjectName = selected.ort ? `${selected.name} (${selected.ort})` : (selected.name || selected.id);
 
+        updateHeaderAndBadge();
+
         if (isGuestMode) {
-          document.getElementById("ui-header-title").innerText = `🏡 ${currentObjectName}`;
-          document.getElementById("ui-badge").innerText = "ADRIA TRAVEL • IHR DIGITALER GÄSTE-CONCIERGE";
-          statusEl.innerText = `Bereit für ${currentObjectName}.`;
+          statusEl.innerText = `${t.readyGuest} ${currentObjectName}.`;
         } else {
           grid.innerHTML = allObjects.map(obj => {
             const isActive = obj.id === currentObjectId ? "active" : "";
@@ -366,10 +653,10 @@
           }).join("");
           renderSelectedObjectDetails();
           updateQrPreview();
-          statusEl.innerText = `Agentur-Modus – ${allObjects.length} Objekt(e) geladen.`;
+          statusEl.innerText = `${t.readyAgency} ${allObjects.length}`;
         }
       } catch (err) {
-        statusEl.innerText = "Verbindungsfehler beim Laden der Daten.";
+        statusEl.innerText = t.connError;
       }
     }
 
@@ -395,7 +682,7 @@
     function renderSuggestions() {
       const container = document.getElementById("suggestion-chips");
       container.innerHTML = UI_TEXTS[currentLang].suggestions
-        .map(word => `<button class="chip" onclick="selectSuggestion('${word}')">${word}</button>`).join("");
+        .map(word => `<button class="chip" onclick="selectSuggestion('${escapeHtml(word).replace(/'/g, "&#39;")}')">${escapeHtml(word)}</button>`).join("");
       document.getElementById("query-input").placeholder = UI_TEXTS[currentLang].placeholder;
     }
 
@@ -409,20 +696,31 @@
       unlockSpeechSynthesis();
       stopSpeaking();
       currentLang = lang;
+      document.documentElement.lang = lang;
       document.querySelectorAll(".lang-grid .pill-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       const t = UI_TEXTS[lang];
       document.getElementById("ui-subtitle").innerText = t.subtitle;
       document.getElementById("ui-lang-title").innerText = t.langTitle;
       document.getElementById("ui-obj-title").innerText = t.objTitle;
+      document.getElementById("ui-csv-label").innerText = t.csvLabel;
+      document.getElementById("ui-qr-label").innerText = t.qrLabel;
       updateMicLabel();
       document.getElementById("ui-ask-label").innerText = t.ask;
       document.getElementById("ui-replay").innerText = t.replay;
       document.getElementById("ui-mute").innerText = t.mute;
       document.getElementById("answer-text").innerText = t.welcome;
       lastAnswer = t.welcome;
+      updateHeaderAndBadge();
       updateSectionNumbers();
       renderSuggestions();
+      renderUpsell();
+
+      if (allObjects.length > 0) {
+        document.getElementById("status-text").innerText = isGuestMode
+          ? `${t.readyGuest} ${currentObjectName}.`
+          : `${t.readyAgency} ${allObjects.length}`;
+      }
     }
 
     function selectObject(objectId, btn) {
@@ -459,11 +757,11 @@
         document.getElementById("answer-text").innerText = lastAnswer;
         document.getElementById("status-text").innerText = isGuestMode
           ? `${data.object_name}`
-          : `Objekt: ${data.object_name} • Quelle: ${data.source}`;
+          : `${data.object_name} • ${data.source}`;
         speakAnswer(false);
       } catch (err) {
         if (reqId === activeRequestId) {
-          document.getElementById("status-text").innerText = "Verbindungsfehler zum Server.";
+          document.getElementById("status-text").innerText = UI_TEXTS[currentLang].askError;
         }
       } finally {
         isRequestRunning = false;
@@ -474,7 +772,7 @@
     function speakAnswer(isDirectClick = false) {
       const statusEl = document.getElementById("status-text");
       if (!("speechSynthesis" in window)) {
-        statusEl.innerText = "Audio: speechSynthesis wird von diesem Browser nicht unterstützt.";
+        statusEl.innerText = "Audio: speechSynthesis not supported.";
         return;
       }
       if (!lastAnswer) return;
@@ -489,14 +787,14 @@
       if (chosenVoice) utterance.voice = chosenVoice;
 
       utterance.onstart = () => {
-        statusEl.innerText = `Audio läuft (${chosenVoice ? chosenVoice.lang : langCode})...`;
+        statusEl.innerText = `Audio (${chosenVoice ? chosenVoice.lang : langCode})...`;
       };
       utterance.onend = () => {
         clearTimeout(resumeTimer);
       };
       utterance.onerror = (e) => {
         clearTimeout(resumeTimer);
-        statusEl.innerText = `Audio blockiert/Fehler (${e.error || "unbekannt"}) – bitte „Antwort vorlesen“ tippen.`;
+        statusEl.innerText = `Audio error (${e.error || "unknown"})`;
       };
 
       currentUtterance = utterance;
@@ -506,7 +804,6 @@
       window.speechSynthesis.resume();
       window.speechSynthesis.speak(utterance);
 
-      // Android/Chrome Workaround: lange/verzögerte Utterances manchmal pausiert halten
       resumeTimer = setTimeout(() => {
         if ("speechSynthesis" in window && window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
@@ -529,11 +826,10 @@
       const micBtn = document.getElementById("mic-btn");
 
       if (!SpeechRecognition) {
-        statusEl.innerText = "Spracheingabe wird in diesem Browser nicht unterstützt – bitte Text eintippen.";
+        statusEl.innerText = "Voice input not supported in this browser.";
         return;
       }
 
-      // Zweiter Tap stoppt aktiv laufende Aufnahme sauber (verhindert doppelte Starts auf Android/Chrome)
       if (isListening && activeRecognition) {
         try { activeRecognition.stop(); } catch (e) {}
         return;
@@ -551,7 +847,7 @@
         isListening = true;
         micBtn.classList.add("listening");
         updateMicLabel();
-        statusEl.innerText = `Mikrofon aktiv (${recognition.lang}) – bitte jetzt sprechen...`;
+        statusEl.innerText = `🎤 (${recognition.lang})...`;
       };
 
       recognition.onresult = (event) => {
@@ -581,15 +877,7 @@
         isListening = false;
         micBtn.classList.remove("listening");
         updateMicLabel();
-        const code = event.error || "unknown";
-        const messages = {
-          "not-allowed": "Mikrofon blockiert – bitte in Chrome unter Website-Einstellungen Mikrofon erlauben.",
-          "service-not-allowed": "Sprachdienst blockiert – bitte Chrome direkt öffnen oder Google-Sprachdienst prüfen.",
-          "no-speech": "Keine Sprache erkannt – bitte lauter/näher sprechen oder Text eingeben.",
-          "audio-capture": "Kein Mikrofon gefunden oder durch andere App belegt.",
-          "network": "Netzwerkfehler bei der Spracherkennung – bitte Text eingeben."
-        };
-        statusEl.innerText = messages[code] || `Spracherkennung Fehler (${code}) – bitte Text eingeben.`;
+        statusEl.innerText = `🎤 Error (${event.error || "unknown"})`;
       };
 
       recognition.onend = () => {
@@ -605,11 +893,12 @@
         isListening = false;
         micBtn.classList.remove("listening");
         updateMicLabel();
-        statusEl.innerText = "Mikrofon konnte nicht gestartet werden – bitte erneut tippen.";
+        statusEl.innerText = "🎤 Start error.";
       }
     }
 
     renderSuggestions();
+    renderUpsell();
     loadObjectsFromServer();
   </script>
 </body>

@@ -62,7 +62,7 @@ def load_objects_from_csv() -> List[Dict[str, str]]:
     sample = text[:4096]
     delimiter = ";"
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=";,\t")
+        dialect = csv.Sniffer().sniff(sample, delimiters=";,	")
         delimiter = dialect.delimiter
     except csv.Error:
         if sample.count(",") > sample.count(";"):
@@ -103,7 +103,11 @@ LANG_NAMES = {
     "de": "Deutsch (German)",
     "hr": "Kroatisch (Croatian)",
     "en": "Englisch (English)",
-    "it": "Italienisch (Italian)"
+    "it": "Italienisch (Italian)",
+    "cs": "Tschechisch (Czech)",
+    "sk": "Slowakisch (Slovak)",
+    "pl": "Polnisch (Polish)",
+    "hu": "Ungarisch (Hungarian)"
 }
 
 class AskRequest(BaseModel):
@@ -146,26 +150,26 @@ def format_object_context(obj: Dict[str, str]) -> str:
 def direct_fallback_answer(query: str, obj: Dict[str, str], lang: str) -> str:
     q = query.lower()
     name = obj.get("name", "Ihr Apartment")
-    if any(w in q for w in ["wlan", "wifi", "internet", "passwort", "lozinka"]):
-        return f"{name}: Das WLAN-Netzwerk heißt {obj.get('wifi_name', '-')} und das Passwort lautet {obj.get('wifi_passwort', '-')}."
-    if any(w in q for w in ["schlüssel", "key", "code", "check-in", "tür", "ključ", "sef"]):
-        return f"{name}: Ihre Schlüsselbox finden Sie hier: {obj.get('schluesselbox', '-')}. Check-in ist ab 15:00 Uhr möglich."
+    if any(w in q for w in ["wlan", "wifi", "internet", "passwort", "lozinka", "heslo", "hasło", "jelszó"]):
+        return f"{name}: Wi-Fi {obj.get('wifi_name', '-')} / Passwort: {obj.get('wifi_passwort', '-')}."
+    if any(w in q for w in ["schlüssel", "key", "code", "check-in", "tür", "ključ", "sef", "klíč", "kľúč", "klucz", "kulcs"]):
+        return f"{name}: Schlüsselbox / Key box: {obj.get('schluesselbox', '-')}. Check-in: 15:00."
     if any(w in q for w in ["park", "auto", "garage", "stellplatz"]):
-        return f"{name}: Ihr Parkplatz: {obj.get('parkplatz', '-')}."
-    if any(w in q for w in ["check-out", "checkout", "abreise", "odjava"]):
-        return "Check-out ist bis spätestens 10:00 Uhr. Bitte legen Sie den Schlüssel zurück in die Schlüsselbox und schalten Sie die Klimaanlage aus."
-    if any(w in q for w in ["klima", "air", "warm", "kalt"]):
-        return "Die Klimaanlage funktioniert nur bei geschlossenen Fenstern und Balkontüren. Empfohlene Temperatur ist 23 bis 25 Grad."
-    if any(w in q for w in ["ausflug", "boot", "transfer", "izlet", "tour"]):
-        return "Unsere Agentur organisiert tägliche Bootstouren zur Blauen Lagune, nach Hvar und Brač sowie Flughafentransfers mit 10 Prozent Gäste-Rabatt."
+        return f"{name}: Parkplatz / Parking: {obj.get('parkplatz', '-')}."
+    if any(w in q for w in ["check-out", "checkout", "abreise", "odjava", "kijelentkezés"]):
+        return "Check-out: 10:00. Bitte Schlüssel in die Schlüsselbox legen und Klimaanlage ausschalten."
+    if any(w in q for w in ["klima", "air", "warm", "kalt", "klím", "légkond"]):
+        return "Die Klimaanlage funktioniert nur bei geschlossenen Fenstern und Balkontüren (23–25 °C)."
+    if any(w in q for w in ["ausflug", "boot", "transfer", "izlet", "tour", "výlet", "rejs", "hajó"]):
+        return "Bootstouren (Blaue Lagune, Hvar, Brač) & Flughafentransfers (Split/Zadar): 10 % Rabatt für Gäste."
 
     for k, v in obj.items():
         if k.lower() not in ("id", "name") and v and k.lower().replace("_", " ") in q:
             return f"{name} – {k.replace('_', ' ').capitalize()}: {v}."
 
     return (
-        f"{name}: WLAN ist {obj.get('wifi_name', '-')} (Passwort: {obj.get('wifi_passwort', '-')}). "
-        f"Zugang: {obj.get('schluesselbox', '-')}. Parkplatz: {obj.get('parkplatz', '-')}. {obj.get('besonderheiten', '')}"
+        f"{name}: Wi-Fi {obj.get('wifi_name', '-')} ({obj.get('wifi_passwort', '-')}). "
+        f"Key box: {obj.get('schluesselbox', '-')}. Parking: {obj.get('parkplatz', '-')}. {obj.get('besonderheiten', '')}"
     )
 
 CACHED_MODEL: Optional[str] = None
